@@ -77,4 +77,4 @@ Then open `http://localhost:8000`.
 
 ## License
 
-© 2026 Vexora Technology. Licensed under the [MIT License](LICENSE).
+© 2026 Vexora Technology.
