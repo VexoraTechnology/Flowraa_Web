@@ -1,21 +1,13 @@
 # Security Policy
 
-## Supported Versions
-
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
-
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
-
 ## Reporting a Vulnerability
 
-Use this section to tell people how to report a vulnerability.
+If you discover a security issue in **Flowraa Website** (`VexoraTechnology/Flowraa_Web`) or the **Flowraa Android app** (`Itzjay169/Flowraa_App`), please do not open a public issue with exploit details.
 
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+Instead, email **magicianbusiness30@gmail.com** with:
+
+- A brief summary and affected file or URL
+- Steps to reproduce
+- Any suggested fix (optional)
+
+We will review reports and respond as promptly as possible.

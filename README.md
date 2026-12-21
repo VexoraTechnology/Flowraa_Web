@@ -1,9 +1,20 @@
 # Flowraa Website
 
-Static landing page, Astryx palette preview, latest APK download portal, and community suggestion form for **Flowraa** by **Vexora Technology**.
+Static landing page, Astryx palette preview, latest APK download portal, and feedback form for **Flowraa** by **Vexora Technology**.
 
-> The native Android (Kotlin) app is maintained in a separate repository: [Itzjay169/Flowraa_App](https://github.com/Itzjay169/Flowraa_App).
-> The download section fetches the **latest APK only** directly from GitHub Releases (no older versions or changelog details are shown on the website).
+> The native Android (Kotlin) app lives in [Itzjay169/Flowraa_App](https://github.com/Itzjay169/Flowraa_App).
+> Only the **latest APK download details** are displayed (no older versions or changelogs).
+
+---
+
+## Design & Motion Architecture
+
+Built as a zero-build static site (HTML5, CSS3, vanilla JavaScript) informed by:
+
+- **Meta Astryx** (`meta/astryx`): 5 switchable light/dark surface palettes (`indigo`, `neutral`, `matcha`, `stone`, `butter`), Figma-bezel elevation rims, segmented controls, badges, banners, and hairline progress tracks.
+- **React Bits** (`DavidHDev/react-bits`): masked `DotGrid` hero backdrop, `SpotlightCard` pointer-tracking glow, `BorderGlow` download card perimeter, subtle CTA sheen, and magnetic primary button on fine pointers.
+- **GSAP 3.15.1 + ScrollTrigger** (`greensock/GSAP`): SRI-verified CDN entrance/scroll reveals and seamless opposing horizontal marquee sliders (`R→L` and `L→R`) for both **Key Capabilities** and **Astryx Design System**, complete with pause/play, direction reverse, step controls, hover/focus pause, and drag/swipe.
+- **UI/UX Pro Max & Hallmark** (`nextlevelbuilder/ui-ux-pro-max-skill`, `Nutlope/hallmark`): WCAG AA contrast across all 5 palettes, crisp uniform SVG iconography, skip link, full `aria-expanded` / `aria-controls` / `Escape` keyboard support, reduced-motion horizontal scroll fallback, and zero unused code.
 
 ---
 
@@ -12,37 +23,33 @@ Static landing page, Astryx palette preview, latest APK download portal, and com
 ```text
 Flowraa_Web/
 ├── .github/workflows/
-│   ├── codeql.yml          # CodeQL security scanning (actions + javascript-typescript)
-│   └── deploy-pages.yml    # GitHub Pages deployment workflow
+│   ├── codeql.yml          # CodeQL security scanning
+│   └── deploy-pages.yml    # GitHub Pages deployment
 ├── assets/
 │   ├── favicon.png
 │   ├── icon.png
 │   └── vexora_logo.png
 ├── css/
-│   └── style.css           # Responsive styles & Astryx multi-theme tokens
+│   └── style.css           # Astryx tokens, effects, sliders & responsive rules
 ├── js/
-│   └── main.js             # Latest APK loader (GitHub API + fallback), theme & form logic
-├── config.js               # Runtime site configuration (single source of truth)
-├── releases.json           # Single latest APK fallback metadata & SHA-256 checksum
-├── index.html              # Main landing page
+│   └── main.js             # Latest APK loader, GSAP sliders, theme & form logic
+├── config.js               # Runtime site configuration
+├── releases.json           # Single latest APK fallback metadata & SHA-256
+├── index.html              # Landing page
 ├── 404.html                # Custom 404 page
 ├── privacy.html            # Privacy Policy
 ├── terms.html              # Terms of Service
 ├── robots.txt              # Search crawler config
 ├── sitemap.xml             # Sitemap
-├── .env.example            # Configuration template
-├── .gitignore              # Git ignore rules
-├── SECURITY.md             # Security policy
+├── .env.example            # Template config (never commit .env)
+├── .gitignore              # Ignores .env, _site/, and *.apk
+├── SECURITY.md             # Security reporting guide
 └── README.md               # This file
 ```
 
 ---
 
 ## Local Preview
-
-This is a zero-build static site (HTML5, CSS3, vanilla JavaScript) with no npm dependencies.
-
-Serve the folder locally with any static HTTP server (so `fetch('releases.json')` works):
 
 ```bash
 # Python
@@ -52,26 +59,15 @@ python -m http.server 8000
 npx serve .
 ```
 
-Then open `http://localhost:8000`.
+Open `http://localhost:8000`.
 
 ---
 
-## How APK Downloads Stay Synced
+## Security & Deployment
 
-1. On page load, `js/main.js` queries `https://api.github.com/repos/Itzjay169/Flowraa_App/releases/latest`.
-2. When a GitHub Release with an `.apk` asset exists, the site automatically renders its tag version, file name, size, publish date, SHA-256 checksum (from asset digest or release notes), and direct download URL.
-3. If no GitHub Release is reachable (for example offline, rate-limited, or before the first release is published), the site falls back to the single latest entry in `releases.json`.
-
-To publish a new app version, push a `v*` tag in `Flowraa_App` so its CI workflow builds and publishes the `.apk` to GitHub Releases. Update `releases.json` only if you also want to refresh the offline fallback metadata.
+- Never commit `.env` files — `.gitignore` ignores `.env` and `.env.*` (except `.env.example`).
+- Push to `main` triggers `.github/workflows/deploy-pages.yml` using GitHub's official Pages actions. Enable **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
 ---
 
-## Deployment
-
-- **GitHub Pages**: Push to `main` triggers `.github/workflows/deploy-pages.yml` using GitHub's official Pages actions.
-  - Enable GitHub Pages in **Settings → Pages → Source: GitHub Actions**.
-- **Netlify / Static Hosts**: Set the publish directory to `.` (repository root). No build command is required.
-
----
-
-© 2026 Vexora Technology.
+&copy; 2026 Vexora Technology.
