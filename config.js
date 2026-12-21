@@ -1,21 +1,22 @@
 /**
- * Flowra Website Configuration
- * Single source of truth for all personal details, links, donation information,
- * roadmap items, and form API keys.
- * 
+ * Flowraa Website Configuration
+ * Single source of truth for app links, repository connection, developer info,
+ * donation details, roadmap items, and form settings.
+ *
  * Edit this file to update details across the entire website without touching HTML.
  */
 
-const FlowraConfig = {
+const FlowraaConfig = {
   // App Information
   app: {
-    name: "Flowra",
+    name: "Flowraa",
     tagline: "Offline planner & expense tracker. Zero cloud. Zero ads. Complete privacy.",
-    description: "Flowra is a 100% offline-first Android productivity app combining a routine & task planner with strong alarms, focus timer, and an intuitive daily expense tracker.",
+    description: "Flowraa is a 100% offline-first Android productivity app combining a routine & task planner with strong alarms, focus timer, and an intuitive daily expense tracker.",
     logoPath: "assets/icon.png",
     faviconPath: "assets/favicon.png",
     packageId: "com.flowra.flowra",
-    license: "MIT",
+    releasesApiUrl: "https://api.github.com/repos/Itzjay169/Flowraa_App/releases/latest",
+    latestReleasePageUrl: "https://github.com/Itzjay169/Flowraa_App/releases/latest",
     releasesJsonUrl: "releases.json",
     minAndroidVersion: "Android 8.0 (Oreo) or higher",
   },
@@ -33,34 +34,30 @@ const FlowraConfig = {
     name: "Vexora Technology",
     role: "Development Team",
     company: "Vexora Technology",
-    bio: "Flowra is developed by Vexora Technology to provide students with distraction-free, privacy-first productivity. Lead Developer: Jay",
+    bio: "Flowraa is developed by Vexora Technology to provide students with distraction-free, privacy-first productivity. Lead Developer: Jay",
     location: "India",
     avatar: "assets/vexora_logo.png",
     email: "magicianbusiness30@gmail.com",
     instagramUrl: "https://www.instagram.com/jay_dev._._",
     githubProfileUrl: "https://github.com/Itzjay169",
-    githubRepoUrl: "https://github.com/Itzjay169/Flowra",
-    githubIssuesUrl: "https://github.com/Itzjay169/Flowra/issues/new",
+    githubRepoUrl: "https://github.com/Itzjay169/Flowraa_App",
+    githubIssuesUrl: "https://github.com/Itzjay169/Flowraa_App/issues/new",
   },
 
   // Donation & Support Configuration
   donation: {
     upiId: "jaykishandas30@oksbi",
-    upiName: "Flowra Developer",
-    donationNote: "Support Flowra Development",
-    // Preset amounts in INR
+    upiName: "Flowraa Developer",
+    donationNote: "Support Flowraa Development",
     presets: [10, 20, 50, 100],
-    // Optional external payment link (e.g. BuyMeACoffee, Ko-fi, Razorpay)
     paymentLink: "",
   },
 
   // Suggestion & Feature Request Form Configuration
-  // Direct delivery to magicianbusiness30@gmail.com via FormSubmit AJAX API
   forms: {
-    service: "formsubmit", // "formsubmit" routes directly to targetEmail
+    service: "formsubmit",
     targetEmail: "magicianbusiness30@gmail.com",
     fallbackEmail: "magicianbusiness30@gmail.com",
-    // Cooldown in seconds before allowing another submission from the same client
     cooldownSeconds: 60,
   },
 
@@ -93,5 +90,4 @@ const FlowraConfig = {
   ]
 };
 
-// Freeze configuration to prevent accidental modification
-Object.freeze(FlowraConfig);
+Object.freeze(FlowraaConfig);

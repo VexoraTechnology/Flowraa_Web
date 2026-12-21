@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Flowra — Meta Astryx Inspired Responsive Design System
+   Flowraa — Meta Astryx Inspired Responsive Design System
    5 Curated Palettes: Indigo (Default), Neutral, Matcha, Stone, Butter
    ========================================================================== */
 
@@ -11,7 +11,7 @@
   --ease-standard: cubic-bezier(0.24, 1, 0.4, 1);
   --ease-exit: cubic-bezier(0.3, 0, 0.6, 0.6);
 
-  /* Brand & Semantic Accents — Flowra Indigo (Light) */
+  /* Brand & Semantic Accents — Flowraa Indigo (Light) */
   --primary-deep: #1E1B4B;
   --primary: #4F46E5;
   --primary-light: #4338CA;

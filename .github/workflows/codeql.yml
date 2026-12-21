@@ -26,12 +26,10 @@ jobs:
           build-mode: none
         - language: javascript-typescript
           build-mode: none
-        # java-kotlin and swift removed: Flutter hybrid projects
-        # cannot be auto-built by CodeQL. Use flutter analyze instead.
 
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
 
     - name: Initialize CodeQL
       uses: github/codeql-action/init@v4

@@ -1,8 +1,9 @@
-# Flowra Website
+# Flowraa Website
 
-Static landing page, Astryx palette preview, release history browser, APK download portal, and community suggestion form for **Flowra** by **Vexora Technology**.
+Static landing page, Astryx palette preview, latest APK download portal, and community suggestion form for **Flowraa** by **Vexora Technology**.
 
-> The Flutter mobile app is maintained in a separate repository: [Itzjay169/Flowraa](https://github.com/Itzjay169/Flowraa).
+> The native Android (Kotlin) app is maintained in a separate repository: [Itzjay169/Flowraa_App](https://github.com/Itzjay169/Flowraa_App).
+> The download section fetches the **latest APK only** directly from GitHub Releases (no older versions or changelog details are shown on the website).
 
 ---
 
@@ -12,7 +13,7 @@ Static landing page, Astryx palette preview, release history browser, APK downlo
 Flowraa_Web/
 ├── .github/workflows/
 │   ├── codeql.yml          # CodeQL security scanning (actions + javascript-typescript)
-│   └── deploy-pages.yml    # GitHub Pages deployment to gh-pages branch
+│   └── deploy-pages.yml    # GitHub Pages deployment workflow
 ├── assets/
 │   ├── favicon.png
 │   ├── icon.png
@@ -20,10 +21,9 @@ Flowraa_Web/
 ├── css/
 │   └── style.css           # Responsive styles & Astryx multi-theme tokens
 ├── js/
-│   └── main.js             # Dynamic releases loader, filters, theme & form logic
+│   └── main.js             # Latest APK loader (GitHub API + fallback), theme & form logic
 ├── config.js               # Runtime site configuration (single source of truth)
-├── releases.json           # Release catalog & SHA-256 checksums
-├── Flowra-v1.2.0.apk       # Direct-download Android APK
+├── releases.json           # Single latest APK fallback metadata & SHA-256 checksum
 ├── index.html              # Main landing page
 ├── 404.html                # Custom 404 page
 ├── privacy.html            # Privacy Policy
@@ -32,7 +32,6 @@ Flowraa_Web/
 ├── sitemap.xml             # Sitemap
 ├── .env.example            # Configuration template
 ├── .gitignore              # Git ignore rules
-├── LICENSE                 # MIT License
 ├── SECURITY.md             # Security policy
 └── README.md               # This file
 ```
@@ -57,24 +56,22 @@ Then open `http://localhost:8000`.
 
 ---
 
-## Configuration
+## How APK Downloads Stay Synced
 
-- Copy `.env.example` to `.env` only if you want local reference notes; the static browser site reads runtime settings from `config.js`.
-- Never commit `.env` files or secrets.
-- To publish a new app release on the site:
-  1. Update `releases.json` with the new entry (matching the `Flowraa_app` release manifest).
-  2. Update the hosted APK file and download references in `index.html` / `js/main.js` if serving the APK directly.
+1. On page load, `js/main.js` queries `https://api.github.com/repos/Itzjay169/Flowraa_App/releases/latest`.
+2. When a GitHub Release with an `.apk` asset exists, the site automatically renders its tag version, file name, size, publish date, SHA-256 checksum (from asset digest or release notes), and direct download URL.
+3. If no GitHub Release is reachable (for example offline, rate-limited, or before the first release is published), the site falls back to the single latest entry in `releases.json`.
+
+To publish a new app version, push a `v*` tag in `Flowraa_App` so its CI workflow builds and publishes the `.apk` to GitHub Releases. Update `releases.json` only if you also want to refresh the offline fallback metadata.
 
 ---
 
 ## Deployment
 
-- **GitHub Pages**: Push to `main` triggers `.github/workflows/deploy-pages.yml`, publishing the site root to the `gh-pages` branch via `peaceiris/actions-gh-pages@v4` (excluding `.github`, `.gitignore`, `README.md`, `LICENSE`, and `SECURITY.md`).
-  - Enable GitHub Pages in **Settings → Pages** pointing to the `gh-pages` branch.
+- **GitHub Pages**: Push to `main` triggers `.github/workflows/deploy-pages.yml` using GitHub's official Pages actions.
+  - Enable GitHub Pages in **Settings → Pages → Source: GitHub Actions**.
 - **Netlify / Static Hosts**: Set the publish directory to `.` (repository root). No build command is required.
 
 ---
-
-## License
 
 © 2026 Vexora Technology.

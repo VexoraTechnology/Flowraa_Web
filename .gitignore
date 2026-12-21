@@ -25,6 +25,6 @@ build/
 /.agent-shell/
 .playwright-mcp/
 
-# Track the hosted direct-download APK explicitly
+# Build / staging / APK artifacts (APKs are served from Flowraa_App GitHub Releases)
+_site/
 *.apk
-!Flowra-v1.2.0.apk
