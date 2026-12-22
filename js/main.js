@@ -17,9 +17,9 @@
     releaseDate: '2026-12-22',
     apkFileName: 'Flowraa-v1.0.0.apk',
     fileSizeMb: 15.4,
-    sha256: '1ab5cc437fa01e2bbeb4bb018975e8302b12894b826b768152b30527b4352fee',
-    downloadUrl: 'https://github.com/Itzjay169/Flowraa_App/releases/latest',
-    githubReleaseUrl: 'https://github.com/Itzjay169/Flowraa_App/releases/latest',
+    sha256: '72508a2a05d2927bc3ce1816092d6d4a336d91db630c8f8a0bf2c82de1097007',
+    downloadUrl: 'https://github.com/Itzjay169/Flowraa_App/releases/download/v1.0.0/Flowraa-v1.0.0.apk',
+    githubReleaseUrl: 'https://github.com/Itzjay169/Flowraa_App/releases/tag/v1.0.0',
   };
 
   const ASTRYX_PRESETS = ['indigo', 'neutral', 'matcha', 'stone', 'butter'];
