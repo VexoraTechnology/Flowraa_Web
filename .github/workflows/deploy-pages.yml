@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build_and_deploy:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -29,10 +29,17 @@ jobs:
       - name: Checkout Source
         uses: actions/checkout@v6
 
-      - name: Stage static site files
-        run: |
-          mkdir -p _site
-          cp -r assets css js config.js releases.json index.html 404.html privacy.html terms.html robots.txt sitemap.xml _site/
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build React app
+        run: npm run build
 
       - name: Setup Pages
         uses: actions/configure-pages@v6
@@ -40,7 +47,7 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: _site
+          path: dist
 
       - name: Deploy to GitHub Pages
         id: deployment
