@@ -232,12 +232,16 @@ const FAQS = [
   },
   {
     id: 'restricted',
-    q: 'Why does Android 13+ show "Restricted Setting" for Study Lock?',
+    q: 'Why does Android 13–16 show "App was denied access" for Study Lock?',
     a: (
       <>
-        Android 13+ can restrict Usage Access for apps installed from an APK. Open{' '}
-        <em>Settings &gt; Apps &gt; Flowraa &gt; 3-dot menu &gt; Allow restricted settings</em>, then turn on Usage
-        Access and Display over other apps. Flowraa does not use an Accessibility service.
+        Android enforces Restricted Settings on every APK installed from a browser or file manager — no app can skip
+        it. To unlock Study Lock blocking on Android 13–16: (1) tap <strong>Usage Access</strong> or{' '}
+        <strong>Display Over Other Apps</strong> once so Android shows <em>&ldquo;App was denied access&rdquo;</em>,
+        (2) open <em>Settings &gt; Apps &gt; Flowraa &gt; 3-dot menu (⋮) &gt; Allow restricted settings</em> (on
+        Xiaomi/POCO, scroll to the bottom) and confirm with your PIN/fingerprint, then (3) return and turn on both{' '}
+        <strong>Usage Access</strong> and <strong>Display Over Other Apps</strong>. Flowraa does not use an
+        Accessibility service.
       </>
     ),
   },
@@ -753,6 +757,19 @@ export function App() {
                     <p>{text}</p>
                   </SpotlightCard>
                 ))}
+              </div>
+
+              <div className="integrity-box" style={{ marginBottom: 16 }}>
+                <h3 className="integrity-title">
+                  <ShieldCheck size={19} strokeWidth={1.8} aria-hidden="true" />
+                  <span>Seeing &ldquo;App was denied access&rdquo; for Study Lock?</span>
+                </h3>
+                <p className="integrity-desc">
+                  Android 13–16 locks <strong>Usage Access</strong> and <strong>Display over other apps</strong> on
+                  sideloaded APKs until unlocked once: tap either permission toggle once to trigger the prompt, open{' '}
+                  <em>Settings &gt; Apps &gt; Flowraa &gt; 3-dot menu (⋮) &gt; Allow restricted settings</em>, confirm
+                  with your PIN/fingerprint, then turn both permissions on.
+                </p>
               </div>
 
               <div className="integrity-box">
