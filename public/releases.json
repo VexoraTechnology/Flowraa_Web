@@ -1,13 +1,13 @@
 [
   {
     "line": "native",
-    "version": "1.0.0",
-    "buildNumber": 4,
-    "releaseDate": "2026-12-22",
-    "apkFileName": "Flowraa-v1.0.0.apk",
-    "fileSizeMb": 15.4,
-    "sha256": "72508a2a05d2927bc3ce1816092d6d4a336d91db630c8f8a0bf2c82de1097007",
-    "downloadUrl": "https://github.com/Itzjay169/Flowraa_App/releases/download/v1.0.0/Flowraa-v1.0.0.apk",
-    "githubReleaseUrl": "https://github.com/Itzjay169/Flowraa_App/releases/tag/v1.0.0"
+    "version": "1.0.2",
+    "buildNumber": 6,
+    "releaseDate": "2026-12-28",
+    "apkFileName": "Flowraa-v1.0.2.apk",
+    "fileSizeMb": 15.5,
+    "sha256": "a4ef2d874c3bc86a279c1765b0443060ef1dae39a6298b6941a6e49911692148",
+    "downloadUrl": "https://github.com/Itzjay169/Flowraa_App/releases/download/v1.0.2/Flowraa-v1.0.2.apk",
+    "githubReleaseUrl": "https://github.com/Itzjay169/Flowraa_App/releases/tag/v1.0.2"
   }
 ]

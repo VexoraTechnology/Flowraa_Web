@@ -67,7 +67,7 @@ const CAPABILITIES = [
   {
     icon: Lock,
     title: 'Study Lock Focus Shield',
-    desc: 'Custom session durations, foreground service + accessibility blocker, and a clean focus timer overlay.',
+    desc: 'Blocks the apps you choose with custom durations and a full-screen focus barrier, with setup guidance for Android 13+.',
   },
   {
     icon: ShieldCheck,
@@ -235,9 +235,9 @@ const FAQS = [
     q: 'Why does Android 13+ show "Restricted Setting" for Study Lock?',
     a: (
       <>
-        Android 13+ restricts Accessibility for sideloaded APKs by default. Open{' '}
-        <em>Settings &gt; Apps &gt; Flowraa &gt; 3-dot menu &gt; Allow restricted settings</em>, then enable the Study
-        Lock Accessibility service.
+        Android 13+ can restrict Usage Access for apps installed from an APK. Open{' '}
+        <em>Settings &gt; Apps &gt; Flowraa &gt; 3-dot menu &gt; Allow restricted settings</em>, then turn on Usage
+        Access and Display over other apps. Flowraa does not use an Accessibility service.
       </>
     ),
   },
@@ -668,6 +668,13 @@ export function App() {
                       <span>Download APK</span>
                     </a>
                   </div>
+                  <p style={{ margin: '10px 0 0', fontSize: '0.84rem', color: 'var(--text-subtle)' }}>
+                    Direct download via GitHub Releases — if your browser doesn&apos;t start automatically,{' '}
+                    <a href={release.githubReleaseUrl} target="_blank" rel="noopener noreferrer">
+                      open the release page
+                    </a>
+                    .
+                  </p>
 
                   <div className="version-meta-row">
                     <div className="version-specs">

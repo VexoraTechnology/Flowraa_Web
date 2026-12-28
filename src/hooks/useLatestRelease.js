@@ -74,7 +74,7 @@ async function fetchFromGitHub() {
 
 async function fetchFromJson() {
   try {
-    const res = await fetch(FlowraaConfig.app.releasesJsonUrl);
+    const res = await fetch(FlowraaConfig.app.releasesJsonUrl, { cache: 'no-store' });
     if (!res.ok) return null;
     const data = await res.json();
     const entry = Array.isArray(data) ? data[0] : data;
