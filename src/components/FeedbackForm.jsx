@@ -155,7 +155,7 @@ export function FeedbackForm({ latestRelease }) {
             <input
               id="suggestName"
               type="text"
-              placeholder="e.g. Alex"
+              placeholder="e.g. Jay"
               autoComplete="name"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -169,7 +169,7 @@ export function FeedbackForm({ latestRelease }) {
             <input
               id="suggestEmail"
               type="email"
-              placeholder="e.g. alex@example.com"
+              placeholder="e.g. jay@example.com"
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
