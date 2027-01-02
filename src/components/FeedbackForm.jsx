@@ -48,7 +48,6 @@ export const FeedbackForm = memo(function FeedbackForm({ latestRelease }) {
     return {
       gmailUrl: `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(targetEmail)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
       mailtoUrl: `mailto:${targetEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
-      ghIssueUrl: `${FlowraaConfig.developer.githubIssuesUrl}?title=${encodeURIComponent(`[${type}] ${trimmedMsg.slice(0, 48)}`)}&body=${encodeURIComponent(`### Suggestion Details\n- **Type**: ${type}\n- **Version**: ${version}\n- **Submitted by**: ${trimmedName}\n\n### Description\n${trimmedMsg}`)}`,
     };
   }, [status?.showFallback, name, email, type, version, message, targetEmail]);
 
@@ -260,9 +259,6 @@ export const FeedbackForm = memo(function FeedbackForm({ latestRelease }) {
               </a>
               <a href={fallbackLinks.mailtoUrl} className="btn btn-outline" style={{ width: '100%' }}>
                 Open Default Email App
-              </a>
-              <a href={fallbackLinks.ghIssueUrl} target="_blank" rel="noopener noreferrer" className="btn btn-outline" style={{ width: '100%' }}>
-                Open on GitHub Issues
               </a>
             </div>
           )}

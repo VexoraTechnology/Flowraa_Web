@@ -26,7 +26,7 @@ export function PrivacyPage({ onBack }) {
           <li><strong>Local Device Storage:</strong> Tasks, timetables, expenses, Study Lock history, and settings live locally in SQLite.</li>
           <li><strong>No Account Required:</strong> You never sign in or send credentials to a remote server.</li>
           <li><strong>Offline Alarms:</strong> Scheduled directly with Android using local exact alarm APIs.</li>
-          <li><strong>Update Checks:</strong> When opened, Flowraa queries public GitHub Releases solely to check for and download newer APKs when you choose to update. None of your personal data is ever transmitted.</li>
+          <li><strong>Update Checks:</strong> When opened, Flowraa checks for newer official releases solely to notify you and download updated APKs when you choose to update. None of your personal data is ever transmitted.</li>
           <li><strong>Deleting Your Data:</strong> Use &ldquo;Clear All Data&rdquo; in Settings or uninstall the app.</li>
         </ul>
 
@@ -40,7 +40,7 @@ export function PrivacyPage({ onBack }) {
           <li><code>SYSTEM_ALERT_WINDOW</code> (Display over other apps, optional): Displays the Study Lock screen over a blocked app.</li>
           <li><code>FOREGROUND_SERVICE</code> &amp; <code>FOREGROUND_SERVICE_SPECIAL_USE</code>: Keeps the Study Lock timer and app blocking running with a visible notification.</li>
           <li><code>VIBRATE</code> &amp; <code>WAKE_LOCK</code>: Used for reminder vibration and timing.</li>
-          <li><code>INTERNET</code>: Checks public GitHub Releases and downloads Flowraa APK updates in-app.</li>
+          <li><code>INTERNET</code>: Checks for official release updates and downloads Flowraa APK updates in-app.</li>
           <li><code>REQUEST_INSTALL_PACKAGES</code>: Lets you install newer Flowraa APK releases directly when confirmed.</li>
         </ul>
         <p>
@@ -58,11 +58,7 @@ export function PrivacyPage({ onBack }) {
         <h2>4. Contact</h2>
         <p>
           <strong>{FlowraaConfig.developer.name}</strong><br />
-          Email: <a href={`mailto:${FlowraaConfig.developer.email}`}>{FlowraaConfig.developer.email}</a><br />
-          Repository:{' '}
-          <a href={FlowraaConfig.developer.githubRepoUrl} target="_blank" rel="noopener noreferrer">
-            {FlowraaConfig.developer.githubRepoUrl}
-          </a>
+          Email: <a href={`mailto:${FlowraaConfig.developer.email}`}>{FlowraaConfig.developer.email}</a>
         </p>
       </article>
     </main>
@@ -85,12 +81,10 @@ export function TermsPage({ onBack }) {
           By downloading, installing, or using <strong>Flowraa</strong> or this website, you agree to these terms.
         </p>
 
-        <h2>2. Source Repository</h2>
+        <h2>2. Official Distribution</h2>
         <p>
-          Source code and official APK releases are hosted at{' '}
-          <a href={FlowraaConfig.developer.githubRepoUrl} target="_blank" rel="noopener noreferrer">
-            {FlowraaConfig.developer.githubRepoUrl}
-          </a>.
+          Official Flowraa APK releases are distributed directly through this website and the in-app updater by{' '}
+          <strong>{FlowraaConfig.developer.name}</strong>.
         </p>
 
         <h2>3. Disclaimer of Warranty</h2>

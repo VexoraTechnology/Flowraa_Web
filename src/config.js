@@ -3,7 +3,6 @@ export const FlowraaConfig = Object.freeze({
     name: 'Flowraa',
     packageId: 'com.flowra.flowra',
     releasesApiUrl: 'https://api.github.com/repos/Itzjay169/Flowraa_App/releases?per_page=10',
-    latestReleasePageUrl: 'https://github.com/Itzjay169/Flowraa_App/releases/latest',
     releasesJsonUrl: './releases.json',
     minAndroidVersion: 'Android 8.0+',
   }),
@@ -14,8 +13,6 @@ export const FlowraaConfig = Object.freeze({
     location: 'India',
     email: 'magicianbusiness30@gmail.com',
     instagramUrl: 'https://www.instagram.com/jay_dev._._',
-    githubRepoUrl: 'https://github.com/Itzjay169/Flowraa_App',
-    githubIssuesUrl: 'https://github.com/Itzjay169/Flowraa_App/issues/new',
   }),
   donation: Object.freeze({
     upiId: 'jaykishandas30@oksbi',
@@ -35,7 +32,6 @@ export const FALLBACK_LATEST_RELEASE = Object.freeze({
   fileSizeMb: 16.1,
   sha256: '8c5f68d0becb81b86f9333f8c517b9d195ce6aef1ef27da2f7a1a24e22c92784',
   downloadUrl: 'https://github.com/Itzjay169/Flowraa_App/releases/download/v1.0.3/Flowraa-v1.0.3.apk',
-  githubReleaseUrl: 'https://github.com/Itzjay169/Flowraa_App/releases/tag/v1.0.3',
 });
 
 export const ASTRYX_PRESETS = [

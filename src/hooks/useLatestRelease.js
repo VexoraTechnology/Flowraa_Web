@@ -78,7 +78,6 @@ async function fetchFromGitHub(parentSignal) {
         fileSizeMb,
         sha256: extractSha256(apk.digest, rel.body),
         downloadUrl: apk.browser_download_url,
-        githubReleaseUrl: rel.html_url || FlowraaConfig.app.latestReleasePageUrl,
       };
     }
     return null;
@@ -108,7 +107,6 @@ async function fetchFromJson(parentSignal) {
       fileSizeMb: entry.fileSizeMb || null,
       sha256: sanitizeSha256(entry.sha256),
       downloadUrl: sanitizeUrl(entry.downloadUrl) || FALLBACK_LATEST_RELEASE.downloadUrl,
-      githubReleaseUrl: sanitizeUrl(entry.githubReleaseUrl) || FALLBACK_LATEST_RELEASE.githubReleaseUrl,
     };
   } catch {
     return null;

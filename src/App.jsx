@@ -236,7 +236,7 @@ const FAQS = [
   {
     id: 'offline',
     q: 'Is Flowraa really 100% offline?',
-    a: 'Yes. Flowraa has zero backend servers, zero telemetry SDKs, and zero cloud sync. Every task, routine, expense, and setting lives in a local SQLite database on your device. Optional update checks only query public GitHub Releases.',
+    a: 'Yes. Flowraa has zero backend servers, zero telemetry SDKs, and zero cloud sync. Every task, routine, expense, and setting lives in a local SQLite database on your device. Optional update checks only fetch the latest release version.',
   },
   {
     id: 'alarms',
@@ -254,11 +254,8 @@ const FAQS = [
     q: 'Is the APK safe to install?',
     a: (
       <>
-        Yes. Release APKs are built in public via GitHub Actions from the{' '}
-        <a href={FlowraaConfig.developer.githubRepoUrl} target="_blank" rel="noopener noreferrer">
-          Flowraa_App repository
-        </a>
-        . Verify integrity anytime using the published SHA-256 checksum.
+        Yes. Official release APKs are published directly by {FlowraaConfig.developer.name}. Verify integrity
+        anytime using the published SHA-256 checksum on this page.
       </>
     ),
   },
@@ -282,7 +279,7 @@ const FAQS = [
     q: 'How do I update when a new release comes out?',
     a: (
       <>
-        Flowraa automatically checks GitHub Releases on launch and notifies you whenever a newer version is published,
+        Flowraa automatically checks for newer releases on launch and notifies you whenever an update is available,
         letting you download and install it directly in place while keeping all local data intact (package ID{' '}
         <code>{FlowraaConfig.app.packageId}</code>). You can also grab the latest APK on this page anytime.
       </>
@@ -293,11 +290,8 @@ const FAQS = [
     q: 'Can I suggest a feature or report a bug?',
     a: (
       <>
-        Use the <a href="#suggest">feedback form</a> above, email{' '}
-        <a href={`mailto:${FlowraaConfig.developer.email}`}>{FlowraaConfig.developer.email}</a>, or open an issue on{' '}
-        <a href={`${FlowraaConfig.developer.githubRepoUrl}/issues`} target="_blank" rel="noopener noreferrer">
-          GitHub Issues
-        </a>.
+        Use the <a href="#suggest">feedback form</a> above or email{' '}
+        <a href={`mailto:${FlowraaConfig.developer.email}`}>{FlowraaConfig.developer.email}</a>.
       </>
     ),
   },
@@ -870,7 +864,7 @@ export function App() {
             <div className="container">
               <div className="section-header">
                 <h2 className="section-title">Download Flowraa APK</h2>
-                <p className="section-subtitle">Synced with the latest Android release from GitHub Releases.</p>
+                <p className="section-subtitle">Synced with the latest official Android release.</p>
               </div>
 
               <div className="download-shell">
@@ -893,11 +887,7 @@ export function App() {
                     </a>
                   </div>
                   <p style={{ margin: '10px 0 0', fontSize: '0.84rem', color: 'var(--text-subtle)' }}>
-                    Direct download via GitHub Releases — if your browser doesn&apos;t start automatically,{' '}
-                    <a href={release.githubReleaseUrl} target="_blank" rel="noopener noreferrer">
-                      open the release page
-                    </a>
-                    .
+                    Direct APK download — tap the button above to save the installer directly to your device.
                   </p>
 
                   <div className="version-meta-row">
@@ -913,10 +903,8 @@ export function App() {
                         </div>
                       )}
                       <div className="spec-item">
-                        <span>Source:</span>
-                        <a href={release.githubReleaseUrl} target="_blank" rel="noopener noreferrer">
-                          GitHub Releases
-                        </a>
+                        <span>Requires:</span>
+                        <strong>{FlowraaConfig.app.minAndroidVersion}</strong>
                       </div>
                     </div>
                     {release.sha256 && (
@@ -1126,12 +1114,7 @@ export function App() {
                   </a>
                 </li>
                 <li>
-                  <a href={FlowraaConfig.developer.githubRepoUrl} target="_blank" rel="noopener noreferrer">
-                    GitHub Repository
-                  </a>
-                </li>
-                <li>
-                  <a href={`${FlowraaConfig.developer.githubRepoUrl}/issues`} target="_blank" rel="noopener noreferrer">
+                  <a href="#suggest" onClick={(e) => { e.preventDefault(); navigateHome('#suggest'); }}>
                     Report a Bug
                   </a>
                 </li>
