@@ -1,6 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
   BellRing,
@@ -37,10 +35,44 @@ import { MagneticButton } from './components/reactbits/MagneticButton.jsx';
 import { ShinyText } from './components/reactbits/ShinyText.jsx';
 import { MarqueeSlider } from './components/MarqueeSlider.jsx';
 import { FeedbackForm } from './components/FeedbackForm.jsx';
-import { PrivacyPage, TermsPage } from './components/LegalPages.jsx';
 import { RESTRICTED_SLIDES, RestrictedSettingsSlider } from './components/RestrictedSettingsSlider.jsx';
 
-gsap.registerPlugin(ScrollTrigger);
+const PrivacyPage = lazy(() =>
+  import('./components/LegalPages.jsx').then((m) => ({ default: m.PrivacyPage }))
+);
+const TermsPage = lazy(() =>
+  import('./components/LegalPages.jsx').then((m) => ({ default: m.TermsPage }))
+);
+
+const NAV_LINKS = [
+  ['#features', 'Capabilities'],
+  ['#screenshots', 'Design'],
+  ['#download', 'Download'],
+  ['#install', 'Install'],
+  ['#suggest', 'Feedback'],
+  ['#faq', 'FAQ'],
+];
+
+const INSTALL_STEPS = [
+  {
+    num: '01',
+    Icon: Download,
+    title: 'Download the APK',
+    text: 'Download the latest release APK above using your browser. Android saves it directly to your Downloads folder.',
+  },
+  {
+    num: '02',
+    Icon: Settings,
+    title: 'Allow Unknown Apps',
+    text: 'When prompted, open Settings and toggle Allow from this source for your browser so Android permits the install.',
+  },
+  {
+    num: '03',
+    Icon: CheckCircle2,
+    title: 'Install & Launch',
+    text: 'Tap Install, open Flowraa, and grant notification and exact alarm permissions when asked for reliable reminders.',
+  },
+];
 
 const CAPABILITIES = [
   {
@@ -90,7 +122,6 @@ const ASTRYX_PREVIEWS = [
     id: 'home',
     title: 'Home Dashboard',
     desc: 'Editorial greetings, study shield status dots, and prioritized upcoming tasks.',
-    segments: null,
     renderContent: () => (
       <>
         <span className="ax-mini-badge"><span className="ax-mini-dot" /> OFFLINE · READY</span>
@@ -110,7 +141,6 @@ const ASTRYX_PREVIEWS = [
     id: 'timetable',
     title: 'Timetable & Planner',
     desc: 'Segmented controls, horizontal week strips, and collision-safe task cards.',
-    segments: ['Day', 'Week', 'All'],
     renderContent: (activeSeg, setSeg, isClone) => (
       <>
         <div className="ax-mini-segments" role="group" aria-label="Preview Timetable View">
@@ -145,7 +175,6 @@ const ASTRYX_PREVIEWS = [
     id: 'focus',
     title: 'Pomodoro Focus Mode',
     desc: 'Clean countdown dial with adaptive duration presets and haptic completion rewards.',
-    segments: ['25m', '45m', '60m'],
     renderContent: (activeSeg, setSeg, isClone) => (
       <>
         <span className="ax-mini-badge"><span className="ax-mini-dot" /> FOCUSING</span>
@@ -176,7 +205,6 @@ const ASTRYX_PREVIEWS = [
     id: 'expenses',
     title: 'Expenses & Budgets',
     desc: 'Progress bars with 80% threshold markers and fast daily expense grouping.',
-    segments: null,
     renderContent: () => (
       <>
         <div className="ax-mini-card">
@@ -275,6 +303,24 @@ const FAQS = [
   },
 ];
 
+const CAPABILITIES_HEADER = (
+  <div className="section-header">
+    <h2 className="section-title">Key Capabilities</h2>
+    <p className="section-subtitle">
+      Built for focused routines and clean personal finance — hover or drag any card to inspect.
+    </p>
+  </div>
+);
+
+const ASTRYX_HEADER = (
+  <div className="section-header">
+    <h2 className="section-title">Astryx Design System</h2>
+    <p className="section-subtitle">
+      Switch any palette below to restyle the live interface previews across crisp hairlines and dark elevation rims.
+    </p>
+  </div>
+);
+
 function readStorage(key) {
   try {
     return window.localStorage.getItem(key);
@@ -291,7 +337,7 @@ function writeStorage(key, value) {
   }
 }
 
-function AstryxPreviewCard({ preview, isClone }) {
+const AstryxPreviewCard = memo(function AstryxPreviewCard({ preview, isClone }) {
   const [activeSeg, setActiveSeg] = useState(0);
   return (
     <SpotlightCard as="article" className="showcase-item">
@@ -302,14 +348,52 @@ function AstryxPreviewCard({ preview, isClone }) {
       <p>{preview.desc}</p>
     </SpotlightCard>
   );
-}
+});
+
+const renderCapabilityCard = (cap) => {
+  const IconComp = cap.icon;
+  return (
+    <SpotlightCard as="article" className="feature-card">
+      <div className="feature-icon-wrap">
+        <IconComp size={22} strokeWidth={1.8} aria-hidden="true" />
+      </div>
+      <h3 className="feature-title">{cap.title}</h3>
+      <p className="feature-desc">{cap.desc}</p>
+    </SpotlightCard>
+  );
+};
+
+const renderAstryxCard = (preview, isClone) => (
+  <AstryxPreviewCard preview={preview} isClone={isClone} />
+);
+
+const FaqItem = memo(function FaqItem({ item, isOpen, onToggle }) {
+  return (
+    <div className={`faq-item ${isOpen ? 'is-open' : ''}`}>
+      <button
+        type="button"
+        className="faq-question"
+        aria-expanded={isOpen}
+        aria-controls={`faq-${item.id}`}
+        onClick={() => onToggle(item.id)}
+      >
+        <span>{item.q}</span>
+        <ChevronDown className="faq-icon" size={18} strokeWidth={2} aria-hidden="true" />
+      </button>
+      <div className="faq-answer" id={`faq-${item.id}`}>
+        <div className="faq-answer-inner">{item.a}</div>
+      </div>
+    </div>
+  );
+});
 
 export function App() {
   const release = useLatestRelease();
   const rootRef = useRef(null);
+  const sweepRef = useRef(null);
+  const toastRef = useRef(null);
   const toastTimerRef = useRef(null);
   const morphTimerRef = useRef(null);
-  const sweepTimerRef = useRef(null);
 
   const [theme, setTheme] = useState(() => {
     const stored = readStorage('flowra_theme');
@@ -322,12 +406,7 @@ export function App() {
     return ASTRYX_PRESETS.some((p) => p.id === stored) ? stored : 'indigo';
   });
 
-  const [ambientOn, setAmbientOn] = useState(() => {
-    const stored = readStorage('flowra_ambient_bg');
-    return stored === 'off' ? false : true;
-  });
-
-  const [sweepWave, setSweepWave] = useState({ id: 0, x: 50, y: 12, active: false });
+  const [ambientOn, setAmbientOn] = useState(() => readStorage('flowra_ambient_bg') !== 'off');
 
   const [route, setRoute] = useState(() => {
     const hash = window.location.hash;
@@ -338,7 +417,6 @@ export function App() {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState(null);
-  const [toast, setToast] = useState('');
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const lightboxOpen = lightboxIndex !== null;
 
@@ -361,11 +439,23 @@ export function App() {
     return () => {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
       if (morphTimerRef.current) clearTimeout(morphTimerRef.current);
-      if (sweepTimerRef.current) clearTimeout(sweepTimerRef.current);
     };
   }, []);
 
-  const triggerColorToggleWave = (e) => {
+  // Zero-re-render toast notification via direct DOM ref update
+  const showToast = useCallback((msg) => {
+    const el = toastRef.current;
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      el.classList.remove('show');
+    }, 2600);
+  }, []);
+
+  // Zero-re-render, zero-reflow GPU wave sweep via Web Animations API (compact 560px layer scaled on GPU)
+  const triggerColorToggleWave = useCallback((e) => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (reduced) return;
 
@@ -374,42 +464,62 @@ export function App() {
     if (morphTimerRef.current) clearTimeout(morphTimerRef.current);
     morphTimerRef.current = setTimeout(() => {
       root.classList.remove('theme-slow-morph');
-    }, 1750);
+    }, 1350);
 
-    let x = 50;
-    let y = 10;
+    const sweep = sweepRef.current;
+    if (!sweep || typeof sweep.animate !== 'function') return;
+    let x = window.innerWidth * 0.5;
+    let y = window.innerHeight * 0.1;
     if (e?.currentTarget?.getBoundingClientRect) {
       const rect = e.currentTarget.getBoundingClientRect();
-      x = ((rect.left + rect.width / 2) / Math.max(window.innerWidth, 1)) * 100;
-      y = ((rect.top + rect.height / 2) / Math.max(window.innerHeight, 1)) * 100;
+      x = rect.left + rect.width / 2;
+      y = rect.top + rect.height / 2;
     }
+    sweep.style.left = `${x.toFixed(0)}px`;
+    sweep.style.top = `${y.toFixed(0)}px`;
+    const maxDim = Math.max(window.innerWidth, window.innerHeight);
+    const endScale = Math.max(4, (maxDim * 2.8) / 560);
+    sweep.getAnimations().forEach((anim) => anim.cancel());
+    sweep.animate(
+      [
+        { transform: 'translate3d(-50%, -50%, 0) scale(0.08)', opacity: 0.92 },
+        { transform: `translate3d(-50%, -50%, 0) scale(${(endScale * 0.65).toFixed(2)})`, opacity: 0.52, offset: 0.55 },
+        { transform: `translate3d(-50%, -50%, 0) scale(${endScale.toFixed(2)})`, opacity: 0 },
+      ],
+      { duration: 1300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'none' }
+    );
+  }, []);
 
-    setSweepWave((prev) => ({ id: prev.id + 1, x, y, active: true }));
-    if (sweepTimerRef.current) clearTimeout(sweepTimerRef.current);
-    sweepTimerRef.current = setTimeout(() => {
-      setSweepWave((prev) => ({ ...prev, active: false }));
-    }, 1700);
-  };
+  const handleToggleTheme = useCallback(
+    (e) => {
+      triggerColorToggleWave(e);
+      setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+    },
+    [triggerColorToggleWave]
+  );
 
-  const handleToggleTheme = (e) => {
-    triggerColorToggleWave(e);
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  };
+  const handleSelectPreset = useCallback(
+    (presetId, e) => {
+      setPreset((prev) => {
+        if (prev === presetId) return prev;
+        triggerColorToggleWave(e);
+        return presetId;
+      });
+    },
+    [triggerColorToggleWave]
+  );
 
-  const handleSelectPreset = (presetId, e) => {
-    if (presetId === preset) return;
-    triggerColorToggleWave(e);
-    setPreset(presetId);
-  };
-
-  const handleToggleAmbient = (e) => {
-    triggerColorToggleWave(e);
-    setAmbientOn((prev) => {
-      const next = !prev;
-      showToast(next ? 'Color-changing background enabled' : 'Color-changing background paused');
-      return next;
-    });
-  };
+  const handleToggleAmbient = useCallback(
+    (e) => {
+      triggerColorToggleWave(e);
+      setAmbientOn((prev) => {
+        const next = !prev;
+        showToast(next ? 'Color-changing background enabled' : 'Color-changing background paused');
+        return next;
+      });
+    },
+    [triggerColorToggleWave, showToast]
+  );
 
   useEffect(() => {
     const onHashChange = () => {
@@ -455,87 +565,113 @@ export function App() {
     };
   }, [lightboxOpen]);
 
-  useLayoutEffect(() => {
+  // Native IntersectionObserver scroll reveal (replaces GSAP + ScrollTrigger)
+  useEffect(() => {
     if (route !== 'home') return undefined;
+    const root = rootRef.current;
+    if (!root) return undefined;
+
+    const sections = root.querySelectorAll('.reveal-section');
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) return undefined;
+    if (reduced || typeof IntersectionObserver === 'undefined') {
+      sections.forEach((s) => s.classList.add('is-revealed'));
+      return undefined;
+    }
 
-    const ctx = gsap.context(() => {
-      gsap.from('.hero-reveal', {
-        y: 18,
-        opacity: 0,
-        duration: 0.65,
-        stagger: 0.07,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity',
-      });
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-revealed');
+            io.unobserve(entry.target);
+          }
+        }
+      },
+      { rootMargin: '0px 0px -6% 0px', threshold: 0.01 }
+    );
 
-      gsap.utils.toArray('.reveal-section').forEach((section) => {
-        gsap.from(section, {
-          y: 22,
-          duration: 0.6,
-          ease: 'power2.out',
-          clearProps: 'transform',
-          scrollTrigger: {
-            trigger: section,
-            start: 'top 92%',
-            once: true,
-          },
-        });
-      });
-    }, rootRef);
+    sections.forEach((s) => {
+      if (s.getBoundingClientRect().top < window.innerHeight * 0.96) {
+        s.classList.add('is-revealed');
+      } else {
+        io.observe(s);
+      }
+    });
 
-    return () => ctx.revert();
+    return () => io.disconnect();
   }, [route]);
 
-  const showToast = (msg) => {
-    setToast(msg);
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => setToast(''), 2600);
-  };
-
-  const copyText = (text, label) => {
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(
-        () => showToast(label),
-        () => showToast('Copy failed — please copy manually.')
-      );
-    } else {
-      const area = document.createElement('textarea');
-      area.value = text;
-      area.style.position = 'fixed';
-      area.style.left = '-9999px';
-      document.body.appendChild(area);
-      area.select();
-      try {
-        document.execCommand('copy');
-        showToast(label);
-      } catch {
-        showToast('Copy failed — please copy manually.');
+  const copyText = useCallback(
+    (text, label) => {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(
+          () => showToast(label),
+          () => showToast('Copy failed — please copy manually.')
+        );
+      } else {
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.style.position = 'fixed';
+        area.style.left = '-9999px';
+        document.body.appendChild(area);
+        area.select();
+        try {
+          document.execCommand('copy');
+          showToast(label);
+        } catch {
+          showToast('Copy failed — please copy manually.');
+        }
+        document.body.removeChild(area);
       }
-      document.body.removeChild(area);
-    }
-  };
+    },
+    [showToast]
+  );
 
-  const navigateHome = (sectionHash = '') => {
-    setMenuOpen(false);
-    if (route !== 'home') {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-      setRoute('home');
-      setTimeout(() => {
-        if (sectionHash) document.querySelector(sectionHash)?.scrollIntoView({ behavior: 'smooth' });
-      }, 60);
-    } else if (sectionHash) {
-      document.querySelector(sectionHash)?.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
+  const navigateHome = useCallback(
+    (sectionHash = '') => {
+      setMenuOpen(false);
+      if (route !== 'home') {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        setRoute('home');
+        setTimeout(() => {
+          if (sectionHash) document.querySelector(sectionHash)?.scrollIntoView({ behavior: 'smooth' });
+        }, 60);
+      } else if (sectionHash) {
+        document.querySelector(sectionHash)?.scrollIntoView({ behavior: 'smooth' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    [route]
+  );
 
-  const openLegal = (target) => {
+  const openLegal = useCallback((target) => {
     setMenuOpen(false);
     window.location.hash = target === 'privacy' ? '#/privacy' : '#/terms';
-  };
+  }, []);
+
+  const handleOpenLightbox = useCallback((idx) => setLightboxIndex(idx), []);
+  const handleToggleFaq = useCallback((id) => setOpenFaq((prev) => (prev === id ? null : id)), []);
+
+  const paletteBar = useMemo(
+    () => (
+      <div className="astryx-palette-bar" role="group" aria-label="Preview Astryx App Theme Palette">
+        {ASTRYX_PRESETS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className={`astryx-preset-btn ${preset === p.id ? 'active' : ''}`}
+            aria-pressed={preset === p.id}
+            onClick={(e) => handleSelectPreset(p.id, e)}
+          >
+            <span className="swatch-dot" style={{ background: p.swatch }} />
+            <span>{p.label}</span>
+          </button>
+        ))}
+      </div>
+    ),
+    [preset, handleSelectPreset]
+  );
 
   const directApk = isDirectApkUrl(release.downloadUrl);
   const safeFile = String(release.apkFileName || `Flowraa-v${release.version}.apk`).replace(/[^a-zA-Z0-9._-]/g, '');
@@ -547,7 +683,8 @@ export function App() {
   return (
     <div ref={rootRef} className="app-shell">
       <div className="ambient-backdrop" aria-hidden="true">
-        <div className="ambient-wash" />
+        <div className="ambient-wash ambient-wash-a" />
+        <div className="ambient-wash ambient-wash-b" />
         <div className="ambient-orb ambient-orb-1" />
         <div className="ambient-orb ambient-orb-2" />
         <div className="ambient-orb ambient-orb-3" />
@@ -555,14 +692,7 @@ export function App() {
         <div className="ambient-hero-glow" />
       </div>
 
-      {sweepWave.active && (
-        <div
-          key={sweepWave.id}
-          className="theme-sweep-layer"
-          style={{ '--sweep-x': `${sweepWave.x}%`, '--sweep-y': `${sweepWave.y}%` }}
-          aria-hidden="true"
-        />
-      )}
+      <div ref={sweepRef} className="theme-sweep-layer" aria-hidden="true" />
 
       <a className="skip-link" href="#main">
         Skip to main content
@@ -579,21 +709,21 @@ export function App() {
               navigateHome('');
             }}
           >
-            <img src="./assets/icon.png" alt="Flowraa Logo" className="brand-logo" />
+            <img
+              src="./assets/icon-nav.webp"
+              alt="Flowraa Logo"
+              width={34}
+              height={34}
+              className="brand-logo"
+              decoding="async"
+            />
             <span>Flowraa</span>
             <span className="brand-badge">Android</span>
           </a>
 
           <nav aria-label="Primary">
             <ul className={`nav-links ${menuOpen ? 'open' : ''}`} id="navLinks">
-              {[
-                ['#features', 'Capabilities'],
-                ['#screenshots', 'Design'],
-                ['#download', 'Download'],
-                ['#install', 'Install'],
-                ['#suggest', 'Feedback'],
-                ['#faq', 'FAQ'],
-              ].map(([href, label]) => (
+              {NAV_LINKS.map(([href, label]) => (
                 <li key={href}>
                   <a
                     href={href}
@@ -644,9 +774,13 @@ export function App() {
       </header>
 
       {route === 'privacy' ? (
-        <PrivacyPage onBack={() => navigateHome('')} />
+        <Suspense fallback={<main className="container" style={{ minHeight: '60vh', padding: '80px 24px' }} />}>
+          <PrivacyPage onBack={() => navigateHome('')} />
+        </Suspense>
       ) : route === 'terms' ? (
-        <TermsPage onBack={() => navigateHome('')} />
+        <Suspense fallback={<main className="container" style={{ minHeight: '60vh', padding: '80px 24px' }} />}>
+          <TermsPage onBack={() => navigateHome('')} />
+        </Suspense>
       ) : (
         <main id="main">
           {/* HERO */}
@@ -713,26 +847,8 @@ export function App() {
               direction="ltr"
               speed={36}
               ariaLabel="Key Capabilities"
-              header={
-                <div className="section-header">
-                  <h2 className="section-title">Key Capabilities</h2>
-                  <p className="section-subtitle">
-                    Built for focused routines and clean personal finance — hover or drag any card to inspect.
-                  </p>
-                </div>
-              }
-              renderItem={(cap) => {
-                const IconComp = cap.icon;
-                return (
-                  <SpotlightCard as="article" className="feature-card">
-                    <div className="feature-icon-wrap">
-                      <IconComp size={22} strokeWidth={1.8} aria-hidden="true" />
-                    </div>
-                    <h3 className="feature-title">{cap.title}</h3>
-                    <p className="feature-desc">{cap.desc}</p>
-                  </SpotlightCard>
-                );
-              }}
+              header={CAPABILITIES_HEADER}
+              renderItem={renderCapabilityCard}
             />
           </section>
 
@@ -743,31 +859,9 @@ export function App() {
               direction="ltr"
               speed={34}
               ariaLabel="Astryx design previews"
-              header={
-                <div className="section-header">
-                  <h2 className="section-title">Astryx Design System</h2>
-                  <p className="section-subtitle">
-                    Switch any palette below to restyle the live interface previews across crisp hairlines and dark elevation rims.
-                  </p>
-                </div>
-              }
-              beforeTrack={
-                <div className="astryx-palette-bar" role="group" aria-label="Preview Astryx App Theme Palette">
-                  {ASTRYX_PRESETS.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      className={`astryx-preset-btn ${preset === p.id ? 'active' : ''}`}
-                      aria-pressed={preset === p.id}
-                      onClick={(e) => handleSelectPreset(p.id, e)}
-                    >
-                      <span className="swatch-dot" style={{ background: p.swatch }} />
-                      <span>{p.label}</span>
-                    </button>
-                  ))}
-                </div>
-              }
-              renderItem={(preview, isClone) => <AstryxPreviewCard preview={preview} isClone={isClone} />}
+              header={ASTRYX_HEADER}
+              beforeTrack={paletteBar}
+              renderItem={renderAstryxCard}
             />
           </section>
 
@@ -852,26 +946,7 @@ export function App() {
               </div>
 
               <div className="install-steps">
-                {[
-                  {
-                    num: '01',
-                    Icon: Download,
-                    title: 'Download the APK',
-                    text: 'Download the latest release APK above using your browser. Android saves it directly to your Downloads folder.',
-                  },
-                  {
-                    num: '02',
-                    Icon: Settings,
-                    title: 'Allow Unknown Apps',
-                    text: 'When prompted, open Settings and toggle Allow from this source for your browser so Android permits the install.',
-                  },
-                  {
-                    num: '03',
-                    Icon: CheckCircle2,
-                    title: 'Install & Launch',
-                    text: 'Tap Install, open Flowraa, and grant notification and exact alarm permissions when asked for reliable reminders.',
-                  },
-                ].map(({ num, Icon, title, text }) => (
+                {INSTALL_STEPS.map(({ num, Icon, title, text }) => (
                   <SpotlightCard as="article" key={num} className="step-card">
                     <div className="step-top">
                       <div className="step-icon-wrap">
@@ -885,7 +960,7 @@ export function App() {
                 ))}
               </div>
 
-              <RestrictedSettingsSlider onOpenLightbox={(idx) => setLightboxIndex(idx)} />
+              <RestrictedSettingsSlider onOpenLightbox={handleOpenLightbox} />
 
               <div className="integrity-box">
                 <h3 className="integrity-title">
@@ -927,26 +1002,14 @@ export function App() {
               </div>
 
               <div className="faq-list">
-                {FAQS.map((item) => {
-                  const isOpen = openFaq === item.id;
-                  return (
-                    <div key={item.id} className={`faq-item ${isOpen ? 'is-open' : ''}`}>
-                      <button
-                        type="button"
-                        className="faq-question"
-                        aria-expanded={isOpen}
-                        aria-controls={`faq-${item.id}`}
-                        onClick={() => setOpenFaq((prev) => (prev === item.id ? null : item.id))}
-                      >
-                        <span>{item.q}</span>
-                        <ChevronDown className="faq-icon" size={18} strokeWidth={2} aria-hidden="true" />
-                      </button>
-                      <div className="faq-answer" id={`faq-${item.id}`}>
-                        <div className="faq-answer-inner">{item.a}</div>
-                      </div>
-                    </div>
-                  );
-                })}
+                {FAQS.map((item) => (
+                  <FaqItem
+                    key={item.id}
+                    item={item}
+                    isOpen={openFaq === item.id}
+                    onToggle={handleToggleFaq}
+                  />
+                ))}
               </div>
             </div>
           </section>
@@ -959,7 +1022,14 @@ export function App() {
           <div className="footer-grid">
             <div className="footer-col">
               <div className="footer-brand">
-                <img src="./assets/icon.png" alt="Flowraa Logo" />
+                <img
+                  src="./assets/icon-nav.webp"
+                  alt="Flowraa Logo"
+                  width={34}
+                  height={34}
+                  loading="lazy"
+                  decoding="async"
+                />
                 <span>Flowraa</span>
               </div>
               <p>Offline-first planner and expense tracker built for privacy and focus.</p>
@@ -973,7 +1043,15 @@ export function App() {
 
             <div className="footer-col">
               <div className="footer-company-head">
-                <img src="./assets/vexora_logo.png" alt="Vexora Technology Logo" className="footer-company-logo" />
+                <img
+                  src="./assets/vexora_logo-nav.webp"
+                  alt="Vexora Technology Logo"
+                  width={36}
+                  height={36}
+                  className="footer-company-logo"
+                  loading="lazy"
+                  decoding="async"
+                />
                 <div>
                   <h4 style={{ margin: 0, fontSize: '1rem' }}>{FlowraaConfig.developer.name}</h4>
                   <span className="footer-company-tagline">{FlowraaConfig.developer.tagline}</span>
@@ -1119,11 +1197,16 @@ export function App() {
             </button>
 
             <div className="image-lightbox-inner" onClick={(e) => e.stopPropagation()}>
-              <img
-                src={activeSlide.src}
-                alt={activeSlide.alt}
-                className="image-lightbox-img"
-              />
+              <picture>
+                <source srcSet={activeSlide.webp} type="image/webp" />
+                <img
+                  src={activeSlide.src}
+                  alt={activeSlide.alt}
+                  width={716}
+                  height={1599}
+                  className="image-lightbox-img"
+                />
+              </picture>
               <div className="image-lightbox-caption">
                 <span className="restricted-slide-badge">
                   Step {activeSlide.num} of {RESTRICTED_SLIDES.length}
@@ -1150,9 +1233,7 @@ export function App() {
         );
       })()}
 
-      <div className={`toast ${toast ? 'show' : ''}`} role="status" aria-live="polite">
-        {toast}
-      </div>
+      <div ref={toastRef} className="toast" role="status" aria-live="polite" />
     </div>
   );
 }

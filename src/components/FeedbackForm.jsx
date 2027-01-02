@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { FlowraaConfig } from '../config.js';
 
 function readStorage(key) {
@@ -17,7 +17,7 @@ function writeStorage(key, value) {
   }
 }
 
-export function FeedbackForm({ latestRelease }) {
+export const FeedbackForm = memo(function FeedbackForm({ latestRelease }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [type, setType] = useState('Feature request');
@@ -25,15 +25,32 @@ export function FeedbackForm({ latestRelease }) {
   const [message, setMessage] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [status, setStatus] = useState(null); // { kind: 'success'|'error', text: string, showFallback: bool }
+  const [status, setStatus] = useState(null);
+  const activeAbortRef = useRef(null);
+  const activeTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (activeTimerRef.current) clearTimeout(activeTimerRef.current);
+      activeAbortRef.current?.abort();
+    };
+  }, []);
 
   const targetEmail = FlowraaConfig.forms.targetEmail;
 
-  const subject = `[Flowraa ${type}] Suggestion from ${name.trim() || 'Anonymous'} (v${version})`;
-  const body = `Name: ${name.trim() || 'Anonymous'}\nEmail: ${email.trim() || 'Not provided'}\nVersion: ${version}\nType: ${type}\n\nMessage:\n${message.trim()}`;
-  const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(targetEmail)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  const mailtoUrl = `mailto:${targetEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  const ghIssueUrl = `${FlowraaConfig.developer.githubIssuesUrl}?title=${encodeURIComponent(`[${type}] ${message.trim().slice(0, 48)}`)}&body=${encodeURIComponent(`### Suggestion Details\n- **Type**: ${type}\n- **Version**: ${version}\n- **Submitted by**: ${name.trim() || 'Anonymous'}\n\n### Description\n${message.trim()}`)}`;
+  const fallbackLinks = useMemo(() => {
+    if (!status?.showFallback) return null;
+    const trimmedName = name.trim() || 'Anonymous';
+    const trimmedEmail = email.trim() || 'Not provided';
+    const trimmedMsg = message.trim();
+    const subject = `[Flowraa ${type}] Suggestion from ${trimmedName} (v${version})`;
+    const body = `Name: ${trimmedName}\nEmail: ${trimmedEmail}\nVersion: ${version}\nType: ${type}\n\nMessage:\n${trimmedMsg}`;
+    return {
+      gmailUrl: `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(targetEmail)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+      mailtoUrl: `mailto:${targetEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+      ghIssueUrl: `${FlowraaConfig.developer.githubIssuesUrl}?title=${encodeURIComponent(`[${type}] ${trimmedMsg.slice(0, 48)}`)}&body=${encodeURIComponent(`### Suggestion Details\n- **Type**: ${type}\n- **Version**: ${version}\n- **Submitted by**: ${trimmedName}\n\n### Description\n${trimmedMsg}`)}`,
+    };
+  }, [status?.showFallback, name, email, type, version, message, targetEmail]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -65,9 +82,11 @@ export function FeedbackForm({ latestRelease }) {
       return;
     }
 
+    const subject = `[Flowraa ${type}] Suggestion from ${name.trim() || 'Anonymous'} (v${version})`;
     setSubmitting(true);
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12000);
+    activeAbortRef.current = controller;
+    activeTimerRef.current = setTimeout(() => controller.abort(), 12000);
 
     try {
       const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(targetEmail)}`, {
@@ -85,7 +104,7 @@ export function FeedbackForm({ latestRelease }) {
           _captcha: 'false',
         }),
       });
-      clearTimeout(timer);
+      if (activeTimerRef.current) clearTimeout(activeTimerRef.current);
 
       let result = {};
       try {
@@ -118,7 +137,8 @@ export function FeedbackForm({ latestRelease }) {
         throw new Error(result.message || 'Submission failed.');
       }
     } catch (err) {
-      clearTimeout(timer);
+      if (activeTimerRef.current) clearTimeout(activeTimerRef.current);
+      if (err?.name === 'AbortError' && !activeAbortRef.current) return;
       const reason =
         err?.name === 'AbortError'
           ? 'The delivery service took too long to respond.'
@@ -129,6 +149,8 @@ export function FeedbackForm({ latestRelease }) {
         showFallback: true,
       });
     } finally {
+      activeAbortRef.current = null;
+      activeTimerRef.current = null;
       setSubmitting(false);
     }
   };
@@ -231,15 +253,15 @@ export function FeedbackForm({ latestRelease }) {
             {submitting ? 'Sending...' : 'Submit Suggestion'}
           </button>
 
-          {status?.showFallback && (
+          {fallbackLinks && (
             <div className="fallback-actions">
-              <a href={gmailUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ width: '100%' }}>
+              <a href={fallbackLinks.gmailUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ width: '100%' }}>
                 Open &amp; Send in Gmail
               </a>
-              <a href={mailtoUrl} className="btn btn-outline" style={{ width: '100%' }}>
+              <a href={fallbackLinks.mailtoUrl} className="btn btn-outline" style={{ width: '100%' }}>
                 Open Default Email App
               </a>
-              <a href={ghIssueUrl} target="_blank" rel="noopener noreferrer" className="btn btn-outline" style={{ width: '100%' }}>
+              <a href={fallbackLinks.ghIssueUrl} target="_blank" rel="noopener noreferrer" className="btn btn-outline" style={{ width: '100%' }}>
                 Open on GitHub Issues
               </a>
             </div>
@@ -248,4 +270,4 @@ export function FeedbackForm({ latestRelease }) {
       </div>
     </div>
   );
-}
+});

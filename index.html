@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en" data-theme="dark" data-astryx-preset="indigo">
+<html lang="en" data-theme="dark" data-astryx-preset="indigo" data-ambient="on">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Flowraa — Offline Planner &amp; Expense Tracker</title>
     <meta
       name="description"
@@ -33,13 +33,38 @@
 
     <link rel="icon" type="image/png" href="./assets/favicon.png" />
     <link rel="apple-touch-icon" href="./assets/icon.png" />
+    <link rel="preload" as="image" href="./assets/icon-nav.webp" type="image/webp" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@600;700;800&display=swap"
       rel="stylesheet"
     />
+
+    <script>
+      (function () {
+        try {
+          var doc = document.documentElement;
+          var t = localStorage.getItem('flowra_theme');
+          if (t !== 'light' && t !== 'dark') {
+            t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          }
+          doc.setAttribute('data-theme', t);
+          var p = localStorage.getItem('flowra_astryx_preset');
+          if (p === 'indigo' || p === 'neutral' || p === 'matcha' || p === 'stone' || p === 'butter') {
+            doc.setAttribute('data-astryx-preset', p);
+          }
+          var a = localStorage.getItem('flowra_ambient_bg');
+          doc.setAttribute('data-ambient', a === 'off' ? 'off' : 'on');
+          var mem = navigator.deviceMemory || 0;
+          var cores = navigator.hardwareConcurrency || 0;
+          var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+          var low = (mem > 0 && mem <= 4) || (cores > 0 && cores <= 4);
+          doc.setAttribute('data-perf', low ? 'low' : coarse ? 'medium' : 'high');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

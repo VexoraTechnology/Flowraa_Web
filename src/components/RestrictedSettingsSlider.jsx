@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ShieldCheck, ZoomIn } from 'lucide-react';
 import { SpotlightCard } from './reactbits/SpotlightCard.jsx';
 
@@ -6,6 +6,7 @@ export const RESTRICTED_SLIDES = [
   {
     num: 1,
     src: './assets/restricted-step-1.jpg',
+    webp: './assets/restricted-step-1.webp',
     shortTitle: 'Tap "App info"',
     title: 'Long-press Flowraa & tap "App info"',
     desc: 'Press and hold the Flowraa icon on your home screen, then tap App info (the i icon) from the popup menu — shown by arrow 1.',
@@ -15,6 +16,7 @@ export const RESTRICTED_SLIDES = [
   {
     num: 2,
     src: './assets/restricted-step-2.jpg',
+    webp: './assets/restricted-step-2.webp',
     shortTitle: 'Tap Three Dots (⋮)',
     title: 'Tap the Three Dots menu (⋮)',
     desc: 'On Flowraa’s App info page, tap the three vertical dots (⋮) in the top-right corner — shown by arrow 2.',
@@ -24,6 +26,7 @@ export const RESTRICTED_SLIDES = [
   {
     num: 3,
     src: './assets/restricted-step-3.jpg',
+    webp: './assets/restricted-step-3.webp',
     shortTitle: 'Allow restricted settings',
     title: 'Select "Allow restricted settings"',
     desc: 'From the dropdown menu, tap Allow restricted settings — shown by arrow 3. Confirm with your PIN, pattern, or fingerprint if asked.',
@@ -32,52 +35,124 @@ export const RESTRICTED_SLIDES = [
   },
 ];
 
-export function RestrictedSettingsSlider({ onOpenLightbox }) {
+export const RestrictedSettingsSlider = memo(function RestrictedSettingsSlider({ onOpenLightbox }) {
   const [activeIndex, setActiveIndex] = useState(0);
-  const swipeRef = useRef({ active: false, startX: 0, moved: false });
+  const viewportRef = useRef(null);
+  const trackRef = useRef(null);
+  const dragRef = useRef({
+    active: false,
+    startX: 0,
+    startTime: 0,
+    lastDx: 0,
+    moved: false,
+    width: 1,
+    rafId: 0,
+  });
   const total = RESTRICTED_SLIDES.length;
 
-  const goTo = (index) => {
-    const next = ((index % total) + total) % total;
-    setActiveIndex(next);
-  };
+  useEffect(() => {
+    return () => {
+      if (dragRef.current.rafId) cancelAnimationFrame(dragRef.current.rafId);
+    };
+  }, []);
 
-  const handleKeyDown = (e) => {
-    if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      goTo(activeIndex - 1);
-    } else if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      goTo(activeIndex + 1);
-    }
-  };
+  const goTo = useCallback(
+    (index) => {
+      const next = ((index % total) + total) % total;
+      if (trackRef.current) {
+        trackRef.current.classList.remove('is-dragging');
+        trackRef.current.style.transform = `translate3d(-${next * 100}%, 0, 0)`;
+      }
+      setActiveIndex(next);
+    },
+    [total]
+  );
+
+  const handleKeyDown = useCallback(
+    (e) => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        goTo(activeIndex - 1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        goTo(activeIndex + 1);
+      }
+    },
+    [activeIndex, goTo]
+  );
 
   const handlePointerDown = (e) => {
-    if (e.target.closest('button')) return;
-    swipeRef.current = { active: true, startX: e.clientX, moved: false };
+    if (e.button > 0 || e.target.closest('.slider-arrow-btn')) return;
+    const width = viewportRef.current?.clientWidth || 1;
+    dragRef.current = {
+      active: true,
+      startX: e.clientX,
+      startTime: performance.now(),
+      lastDx: 0,
+      moved: false,
+      width,
+      rafId: 0,
+    };
+    trackRef.current?.classList.add('is-dragging');
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {
+      // ignore
+    }
   };
 
   const handlePointerMove = (e) => {
-    if (!swipeRef.current.active) return;
-    if (Math.abs(e.clientX - swipeRef.current.startX) > 10) {
-      swipeRef.current.moved = true;
-    }
+    const dr = dragRef.current;
+    if (!dr.active) return;
+    const dx = e.clientX - dr.startX;
+    dr.lastDx = dx;
+    if (Math.abs(dx) > 8) dr.moved = true;
+    if (dr.rafId) return;
+    dr.rafId = requestAnimationFrame(() => {
+      dr.rafId = 0;
+      const track = trackRef.current;
+      if (!track || !dr.active) return;
+      const atFirstPullRight = activeIndex === 0 && dr.lastDx > 0;
+      const atLastPullLeft = activeIndex === total - 1 && dr.lastDx < 0;
+      const dampedDx = atFirstPullRight || atLastPullLeft ? dr.lastDx * 0.28 : dr.lastDx;
+      const pct = -activeIndex * 100 + (dampedDx / dr.width) * 100;
+      track.style.transform = `translate3d(${pct.toFixed(2)}%, 0, 0)`;
+    });
   };
 
-  const handlePointerUp = (e) => {
-    if (!swipeRef.current.active) return;
-    const dx = e.clientX - swipeRef.current.startX;
-    swipeRef.current.active = false;
-    if (dx <= -42) {
+  const finishDrag = (e) => {
+    const dr = dragRef.current;
+    if (!dr.active) return;
+    dr.active = false;
+    if (dr.rafId) {
+      cancelAnimationFrame(dr.rafId);
+      dr.rafId = 0;
+    }
+    try {
+      e.currentTarget.releasePointerCapture?.(e.pointerId);
+    } catch {
+      // ignore
+    }
+    trackRef.current?.classList.remove('is-dragging');
+
+    const elapsed = Math.max(performance.now() - dr.startTime, 1);
+    const velocity = dr.lastDx / elapsed; // px/ms
+    const threshold = Math.min(54, dr.width * 0.16);
+    const shouldNext = dr.lastDx <= -threshold || (velocity <= -0.32 && dr.lastDx < -18);
+    const shouldPrev = dr.lastDx >= threshold || (velocity >= 0.32 && dr.lastDx > 18);
+
+    if (shouldNext && activeIndex < total - 1) {
       goTo(activeIndex + 1);
-    } else if (dx >= 42) {
+    } else if (shouldPrev && activeIndex > 0) {
       goTo(activeIndex - 1);
+    } else {
+      goTo(activeIndex);
     }
   };
 
   const handleImageClick = () => {
-    if (swipeRef.current.moved) {
-      swipeRef.current.moved = false;
+    if (dragRef.current.moved) {
+      dragRef.current.moved = false;
       return;
     }
     onOpenLightbox(activeIndex);
@@ -118,8 +193,8 @@ export function RestrictedSettingsSlider({ onOpenLightbox }) {
             className="restricted-slider-stage"
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
-            onPointerCancel={handlePointerUp}
+            onPointerUp={finishDrag}
+            onPointerCancel={finishDrag}
           >
             <button
               type="button"
@@ -130,8 +205,9 @@ export function RestrictedSettingsSlider({ onOpenLightbox }) {
               <ChevronLeft size={20} strokeWidth={2.2} aria-hidden="true" />
             </button>
 
-            <div className="restricted-slider-viewport">
+            <div ref={viewportRef} className="restricted-slider-viewport">
               <div
+                ref={trackRef}
                 className="restricted-slider-track"
                 style={{ transform: `translate3d(-${activeIndex * 100}%, 0, 0)` }}
               >
@@ -151,14 +227,19 @@ export function RestrictedSettingsSlider({ onOpenLightbox }) {
                       tabIndex={idx === activeIndex ? 0 : -1}
                       aria-label={`Open full-size image for step ${slide.num}: ${slide.title}`}
                     >
-                      <img
-                        src={slide.src}
-                        alt={slide.alt}
-                        className="restricted-slide-img"
-                        draggable={false}
-                        loading="lazy"
-                        decoding="async"
-                      />
+                      <picture className="restricted-slide-picture">
+                        <source srcSet={slide.webp} type="image/webp" />
+                        <img
+                          src={slide.src}
+                          alt={slide.alt}
+                          width={716}
+                          height={1599}
+                          className="restricted-slide-img"
+                          draggable={false}
+                          loading={idx === 0 ? 'eager' : 'lazy'}
+                          decoding="async"
+                        />
+                      </picture>
                     </button>
                     <div className="restricted-slide-caption">
                       <span className="restricted-slide-badge">
@@ -261,4 +342,4 @@ export function RestrictedSettingsSlider({ onOpenLightbox }) {
       </div>
     </SpotlightCard>
   );
-}
+});

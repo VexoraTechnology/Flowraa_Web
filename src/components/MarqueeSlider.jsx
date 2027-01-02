@@ -1,13 +1,14 @@
-import { cloneElement, isValidElement, useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
+import { cloneElement, isValidElement, memo, useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 
 /**
- * GSAP-powered seamless horizontal marquee slider (Left -> Right by default).
- * Supports hover/focus pause, pointer drag/swipe, step buttons, Pause/Play,
- * dynamic cloning for ultrawide screens, and reduced-motion scroll fallback.
+ * Zero-dependency, GPU-composited horizontal marquee slider.
+ * - Direct translate3d DOM updates (no React re-renders during motion).
+ * - Pauses automatically off-screen (IntersectionObserver) and in hidden tabs.
+ * - Real-time pointer/touch dragging with velocity momentum and smooth eased step buttons.
+ * - Proper ResizeObserver cleanup and reduced-motion scroll fallback.
  */
-export function MarqueeSlider({
+export const MarqueeSlider = memo(function MarqueeSlider({
   items,
   direction = 'ltr',
   speed = 36,
@@ -24,12 +25,27 @@ export function MarqueeSlider({
     setWidth: 0,
     pausedByHover: false,
     pausedByUser: false,
+    inView: true,
+    tabVisible: true,
+    reduced: false,
     dragging: false,
+    hasDragged: false,
     dragStartX: 0,
     dragStartOffset: 0,
+    lastX: 0,
+    lastTime: 0,
+    velocity: 0,
+    momentum: 0,
+    stepStart: 0,
+    stepFrom: 0,
+    stepDelta: 0,
+    stepDuration: 0,
+    rafId: 0,
+    lastTickTime: 0,
+    ensureLoop: () => {},
   });
 
-  const [copies, setCopies] = useState(3);
+  const [copies, setCopies] = useState(2);
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
@@ -37,58 +53,173 @@ export function MarqueeSlider({
     const track = trackRef.current;
     if (!viewport || !track) return undefined;
 
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const st = stateRef.current;
+    const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     st.dir = direction === 'rtl' ? -1 : 1;
+    st.reduced = Boolean(media?.matches);
+    st.tabVisible = !document.hidden;
 
-    const render = () => {
-      if (st.setWidth <= 1) return;
-      while (st.offset <= -st.setWidth) st.offset += st.setWidth;
-      while (st.offset > 0) st.offset -= st.setWidth;
-      gsap.set(track, { x: st.offset });
+    const wrapOffset = (val) => {
+      if (st.setWidth <= 1) return val;
+      let next = val % st.setWidth;
+      if (next > 0) next -= st.setWidth;
+      return next;
     };
 
+    const applyTransform = () => {
+      if (st.setWidth <= 1) return;
+      st.offset = wrapOffset(st.offset);
+      track.style.transform = `translate3d(${st.offset.toFixed(2)}px, 0, 0)`;
+    };
+
+    const shouldRun = () => {
+      if (st.reduced || !st.inView || !st.tabVisible) return false;
+      if (st.dragging) return false;
+      if (st.stepDuration > 0) return true;
+      if (Math.abs(st.momentum) > 2) return true;
+      return !st.pausedByUser && !st.pausedByHover;
+    };
+
+    const stopLoop = () => {
+      if (st.rafId) {
+        cancelAnimationFrame(st.rafId);
+        st.rafId = 0;
+      }
+    };
+
+    const tick = (now) => {
+      st.rafId = 0;
+      if (!shouldRun()) {
+        st.lastTickTime = 0;
+        return;
+      }
+
+      const dt = st.lastTickTime ? Math.min(now - st.lastTickTime, 50) / 1000 : 0.016;
+      st.lastTickTime = now;
+
+      if (st.stepDuration > 0) {
+        const elapsed = now - st.stepStart;
+        const progress = Math.min(1, elapsed / st.stepDuration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        st.offset = st.stepFrom + st.stepDelta * eased;
+        if (progress >= 1) st.stepDuration = 0;
+      } else if (Math.abs(st.momentum) > 2) {
+        st.offset += st.momentum * dt;
+        st.momentum *= Math.exp(-dt * 4.5);
+        if (Math.abs(st.momentum) <= 2) st.momentum = 0;
+      } else {
+        st.offset += st.dir * speed * dt;
+      }
+
+      applyTransform();
+      st.rafId = requestAnimationFrame(tick);
+    };
+
+    const ensureLoop = () => {
+      if (shouldRun() && !st.rafId) {
+        st.lastTickTime = 0;
+        st.rafId = requestAnimationFrame(tick);
+      } else if (!shouldRun()) {
+        stopLoop();
+      }
+    };
+    st.ensureLoop = ensureLoop;
+
     const measure = () => {
-      if (reduced) return;
-      const children = Array.from(track.children).slice(0, items.length);
+      if (st.reduced) {
+        track.style.transform = '';
+        stopLoop();
+        return;
+      }
+      const children = track.children;
+      const count = Math.min(items.length, children.length);
+      if (count === 0) return;
+
       const style = window.getComputedStyle(track);
       const gap = parseFloat(style.columnGap || style.gap) || 20;
-      const singleWidth =
-        children.reduce((acc, el) => acc + el.getBoundingClientRect().width, 0) + gap * items.length;
+      let singleWidth = gap * items.length;
+      for (let i = 0; i < count; i++) {
+        singleWidth += children[i].getBoundingClientRect().width;
+      }
       st.setWidth = Math.max(1, singleWidth);
 
-      const needed = Math.max(2, Math.ceil((viewport.clientWidth || 1200) / st.setWidth) + 1);
-      setCopies((prev) => (needed > prev ? needed : prev));
+      const vpWidth = viewport.clientWidth || 1200;
+      const needed = Math.max(2, Math.ceil(vpWidth / st.setWidth) + 1);
+      setCopies((prev) => (needed !== prev ? needed : prev));
 
       if (st.offset === 0 && st.dir === 1) {
         st.offset = -st.setWidth;
       }
-      render();
+      applyTransform();
+      ensureLoop();
     };
 
-    const tick = (_time, deltaMs) => {
-      if (reduced || st.pausedByUser || st.pausedByHover || st.dragging) return;
-      const dt = Math.min(deltaMs, 64) / 1000;
-      st.offset += st.dir * speed * dt;
-      render();
+    let measureRaf = 0;
+    const scheduleMeasure = () => {
+      if (measureRaf) return;
+      measureRaf = requestAnimationFrame(() => {
+        measureRaf = 0;
+        measure();
+      });
     };
 
     measure();
-    gsap.ticker.add(tick);
-    window.addEventListener('resize', measure, { passive: true });
-    window.addEventListener('load', measure, { once: true });
 
-    const onEnter = () => { st.pausedByHover = true; };
-    const onLeave = () => { st.pausedByHover = false; };
-    const onFocusIn = () => { st.pausedByHover = true; };
-    const onFocusOut = () => { st.pausedByHover = false; };
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleMeasure) : null;
+    ro?.observe(viewport);
+
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              st.inView = Boolean(entries[0]?.isIntersecting);
+              ensureLoop();
+            },
+            { rootMargin: '180px 0px' }
+          )
+        : null;
+    io?.observe(viewport);
+
+    const onVisibility = () => {
+      st.tabVisible = !document.hidden;
+      ensureLoop();
+    };
+
+    const onMediaChange = (e) => {
+      st.reduced = e.matches;
+      scheduleMeasure();
+    };
+
+    const onEnter = () => {
+      st.pausedByHover = true;
+      ensureLoop();
+    };
+    const onLeave = () => {
+      st.pausedByHover = false;
+      ensureLoop();
+    };
+    const onFocusIn = () => {
+      st.pausedByHover = true;
+      ensureLoop();
+    };
+    const onFocusOut = () => {
+      st.pausedByHover = false;
+      ensureLoop();
+    };
 
     const onPointerDown = (e) => {
-      if (reduced || e.target.closest('button, a')) return;
+      if (st.reduced || e.button > 0 || e.target.closest('button, a')) return;
       st.dragging = true;
+      st.hasDragged = false;
+      st.stepDuration = 0;
+      st.momentum = 0;
       st.dragStartX = e.clientX;
       st.dragStartOffset = st.offset;
+      st.lastX = e.clientX;
+      st.lastTime = performance.now();
+      st.velocity = 0;
       viewport.classList.add('is-dragging');
+      stopLoop();
       try {
         viewport.setPointerCapture?.(e.pointerId);
       } catch {
@@ -98,28 +229,60 @@ export function MarqueeSlider({
 
     const onPointerMove = (e) => {
       if (!st.dragging) return;
-      st.offset = st.dragStartOffset + (e.clientX - st.dragStartX);
-      render();
+      const now = performance.now();
+      const dx = e.clientX - st.dragStartX;
+      if (Math.abs(dx) > 6) st.hasDragged = true;
+      const stepDt = Math.max(now - st.lastTime, 1);
+      const instantVel = ((e.clientX - st.lastX) / stepDt) * 1000;
+      st.velocity = st.velocity * 0.4 + instantVel * 0.6;
+      st.lastX = e.clientX;
+      st.lastTime = now;
+      st.offset = st.dragStartOffset + dx;
+      applyTransform();
     };
 
-    const endDrag = () => {
+    const endDrag = (e) => {
       if (!st.dragging) return;
       st.dragging = false;
       viewport.classList.remove('is-dragging');
+      try {
+        viewport.releasePointerCapture?.(e.pointerId);
+      } catch {
+        // ignore
+      }
+      if (st.hasDragged) {
+        st.momentum = Math.max(-900, Math.min(900, st.velocity));
+      }
+      ensureLoop();
     };
 
-    viewport.addEventListener('pointerenter', onEnter);
-    viewport.addEventListener('pointerleave', onLeave);
+    const onClickCapture = (e) => {
+      if (st.hasDragged) {
+        e.preventDefault();
+        e.stopPropagation();
+        st.hasDragged = false;
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    media?.addEventListener?.('change', onMediaChange);
+    viewport.addEventListener('pointerenter', onEnter, { passive: true });
+    viewport.addEventListener('pointerleave', onLeave, { passive: true });
     viewport.addEventListener('focusin', onFocusIn);
     viewport.addEventListener('focusout', onFocusOut);
     viewport.addEventListener('pointerdown', onPointerDown);
-    viewport.addEventListener('pointermove', onPointerMove);
+    viewport.addEventListener('pointermove', onPointerMove, { passive: true });
     viewport.addEventListener('pointerup', endDrag);
     viewport.addEventListener('pointercancel', endDrag);
+    viewport.addEventListener('click', onClickCapture, true);
 
     return () => {
-      gsap.ticker.remove(tick);
-      window.removeEventListener('resize', measure);
+      stopLoop();
+      if (measureRaf) cancelAnimationFrame(measureRaf);
+      ro?.disconnect();
+      io?.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
+      media?.removeEventListener?.('change', onMediaChange);
       viewport.removeEventListener('pointerenter', onEnter);
       viewport.removeEventListener('pointerleave', onLeave);
       viewport.removeEventListener('focusin', onFocusIn);
@@ -128,24 +291,29 @@ export function MarqueeSlider({
       viewport.removeEventListener('pointermove', onPointerMove);
       viewport.removeEventListener('pointerup', endDrag);
       viewport.removeEventListener('pointercancel', endDrag);
+      viewport.removeEventListener('click', onClickCapture, true);
     };
   }, [direction, items.length, speed]);
 
-  const stepBy = (deltaPx) => {
+  const stepBy = useCallback((deltaPx) => {
     const st = stateRef.current;
-    const track = trackRef.current;
-    if (!track || st.setWidth <= 1) return;
-    st.offset += deltaPx;
-    while (st.offset <= -st.setWidth) st.offset += st.setWidth;
-    while (st.offset > 0) st.offset -= st.setWidth;
-    gsap.set(track, { x: st.offset });
-  };
+    if (st.reduced || st.setWidth <= 1) return;
+    st.momentum = 0;
+    st.stepFrom = st.offset;
+    st.stepDelta = deltaPx;
+    st.stepStart = performance.now();
+    st.stepDuration = 360;
+    st.ensureLoop();
+  }, []);
 
-  const togglePause = () => {
-    const next = !paused;
-    setPaused(next);
-    stateRef.current.pausedByUser = next;
-  };
+  const togglePause = useCallback(() => {
+    setPaused((prev) => {
+      const next = !prev;
+      stateRef.current.pausedByUser = next;
+      stateRef.current.ensureLoop();
+      return next;
+    });
+  }, []);
 
   return (
     <>
@@ -156,7 +324,7 @@ export function MarqueeSlider({
             <button
               type="button"
               className="slider-ctrl-btn"
-              onClick={() => stepBy(320)}
+              onClick={() => stepBy(338)}
               aria-label={`Slide ${ariaLabel} right`}
             >
               <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
@@ -164,7 +332,7 @@ export function MarqueeSlider({
             <button
               type="button"
               className="slider-ctrl-btn"
-              onClick={() => stepBy(-320)}
+              onClick={() => stepBy(-338)}
               aria-label={`Slide ${ariaLabel} left`}
             >
               <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
@@ -210,4 +378,4 @@ export function MarqueeSlider({
       </div>
     </>
   );
-}
+});

@@ -25,11 +25,26 @@ function extractSha256(assetDigest, releaseBody) {
   return '';
 }
 
-async function fetchFromGitHub() {
+async function fetchWithTimeout(url, options, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const onParentAbort = () => controller.abort();
+  options?.parentSignal?.addEventListener('abort', onParentAbort, { once: true });
   try {
-    const res = await fetch(FlowraaConfig.app.releasesApiUrl, {
-      headers: { Accept: 'application/vnd.github+json' },
-    });
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+    options?.parentSignal?.removeEventListener('abort', onParentAbort);
+  }
+}
+
+async function fetchFromGitHub(parentSignal) {
+  try {
+    const res = await fetchWithTimeout(
+      FlowraaConfig.app.releasesApiUrl,
+      { headers: { Accept: 'application/vnd.github+json' }, parentSignal },
+      5000
+    );
     if (!res.ok) return null;
 
     const raw = await res.json();
@@ -72,9 +87,13 @@ async function fetchFromGitHub() {
   }
 }
 
-async function fetchFromJson() {
+async function fetchFromJson(parentSignal) {
   try {
-    const res = await fetch(FlowraaConfig.app.releasesJsonUrl, { cache: 'no-store' });
+    const res = await fetchWithTimeout(
+      FlowraaConfig.app.releasesJsonUrl,
+      { cache: 'no-store', parentSignal },
+      4000
+    );
     if (!res.ok) return null;
     const data = await res.json();
     const entry = Array.isArray(data) ? data[0] : data;
@@ -100,13 +119,13 @@ export function useLatestRelease() {
   const [release, setRelease] = useState(FALLBACK_LATEST_RELEASE);
 
   useEffect(() => {
-    let active = true;
+    const parent = new AbortController();
     (async () => {
-      const live = (await fetchFromGitHub()) || (await fetchFromJson()) || FALLBACK_LATEST_RELEASE;
-      if (active) setRelease(live);
+      const live = (await fetchFromGitHub(parent.signal)) || (await fetchFromJson(parent.signal));
+      if (!parent.signal.aborted && live) setRelease(live);
     })();
     return () => {
-      active = false;
+      parent.abort();
     };
   }, []);
 
