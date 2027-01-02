@@ -8,6 +8,8 @@ import {
   CalendarDays,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Clock,
   Copy,
@@ -22,6 +24,7 @@ import {
   Palette,
   Settings,
   ShieldCheck,
+  Sparkles,
   Sun,
   Timer,
   X,
@@ -35,6 +38,7 @@ import { ShinyText } from './components/reactbits/ShinyText.jsx';
 import { MarqueeSlider } from './components/MarqueeSlider.jsx';
 import { FeedbackForm } from './components/FeedbackForm.jsx';
 import { PrivacyPage, TermsPage } from './components/LegalPages.jsx';
+import { RESTRICTED_SLIDES, RestrictedSettingsSlider } from './components/RestrictedSettingsSlider.jsx';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -236,12 +240,12 @@ const FAQS = [
     a: (
       <>
         Android enforces Restricted Settings on every APK installed from a browser or file manager — no app can skip
-        it. To unlock Study Lock blocking on Android 13–16: (1) tap <strong>Usage Access</strong> or{' '}
-        <strong>Display Over Other Apps</strong> once so Android shows <em>&ldquo;App was denied access&rdquo;</em>,
-        (2) open <em>Settings &gt; Apps &gt; Flowraa &gt; 3-dot menu (⋮) &gt; Allow restricted settings</em> (on
-        Xiaomi/POCO, scroll to the bottom) and confirm with your PIN/fingerprint, then (3) return and turn on both{' '}
-        <strong>Usage Access</strong> and <strong>Display Over Other Apps</strong>. Flowraa does not use an
-        Accessibility service.
+        it. To enable Study Lock and other protected settings on Android 13–16, follow the{' '}
+        <a href="#restricted-settings">3-step Restricted Settings image slider</a> above: tap{' '}
+        <strong>Usage Access</strong> or <strong>Display Over Other Apps</strong> once so Android shows{' '}
+        <em>&ldquo;App was denied access&rdquo;</em>, then (1) long-press Flowraa &gt; <strong>App info</strong>,
+        (2) tap the <strong>3-dot menu (⋮)</strong> (on Xiaomi/POCO, scroll to the bottom), and (3) choose{' '}
+        <strong>Allow restricted settings</strong> and confirm. Flowraa does not use an Accessibility service.
       </>
     ),
   },
@@ -304,6 +308,8 @@ export function App() {
   const release = useLatestRelease();
   const rootRef = useRef(null);
   const toastTimerRef = useRef(null);
+  const morphTimerRef = useRef(null);
+  const sweepTimerRef = useRef(null);
 
   const [theme, setTheme] = useState(() => {
     const stored = readStorage('flowra_theme');
@@ -316,6 +322,13 @@ export function App() {
     return ASTRYX_PRESETS.some((p) => p.id === stored) ? stored : 'indigo';
   });
 
+  const [ambientOn, setAmbientOn] = useState(() => {
+    const stored = readStorage('flowra_ambient_bg');
+    return stored === 'off' ? false : true;
+  });
+
+  const [sweepWave, setSweepWave] = useState({ id: 0, x: 50, y: 12, active: false });
+
   const [route, setRoute] = useState(() => {
     const hash = window.location.hash;
     if (hash === '#/privacy') return 'privacy';
@@ -326,6 +339,8 @@ export function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState(null);
   const [toast, setToast] = useState('');
+  const [lightboxIndex, setLightboxIndex] = useState(null);
+  const lightboxOpen = lightboxIndex !== null;
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -338,12 +353,79 @@ export function App() {
   }, [preset]);
 
   useEffect(() => {
+    document.documentElement.setAttribute('data-ambient', ambientOn ? 'on' : 'off');
+    writeStorage('flowra_ambient_bg', ambientOn ? 'on' : 'off');
+  }, [ambientOn]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (morphTimerRef.current) clearTimeout(morphTimerRef.current);
+      if (sweepTimerRef.current) clearTimeout(sweepTimerRef.current);
+    };
+  }, []);
+
+  const triggerColorToggleWave = (e) => {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return;
+
+    const root = document.documentElement;
+    root.classList.add('theme-slow-morph');
+    if (morphTimerRef.current) clearTimeout(morphTimerRef.current);
+    morphTimerRef.current = setTimeout(() => {
+      root.classList.remove('theme-slow-morph');
+    }, 1750);
+
+    let x = 50;
+    let y = 10;
+    if (e?.currentTarget?.getBoundingClientRect) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      x = ((rect.left + rect.width / 2) / Math.max(window.innerWidth, 1)) * 100;
+      y = ((rect.top + rect.height / 2) / Math.max(window.innerHeight, 1)) * 100;
+    }
+
+    setSweepWave((prev) => ({ id: prev.id + 1, x, y, active: true }));
+    if (sweepTimerRef.current) clearTimeout(sweepTimerRef.current);
+    sweepTimerRef.current = setTimeout(() => {
+      setSweepWave((prev) => ({ ...prev, active: false }));
+    }, 1700);
+  };
+
+  const handleToggleTheme = (e) => {
+    triggerColorToggleWave(e);
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
+
+  const handleSelectPreset = (presetId, e) => {
+    if (presetId === preset) return;
+    triggerColorToggleWave(e);
+    setPreset(presetId);
+  };
+
+  const handleToggleAmbient = (e) => {
+    triggerColorToggleWave(e);
+    setAmbientOn((prev) => {
+      const next = !prev;
+      showToast(next ? 'Color-changing background enabled' : 'Color-changing background paused');
+      return next;
+    });
+  };
+
+  useEffect(() => {
     const onHashChange = () => {
       const h = window.location.hash;
-      if (h === '#/privacy') setRoute('privacy');
-      else if (h === '#/terms') setRoute('terms');
-      else setRoute('home');
-      window.scrollTo({ top: 0, behavior: 'auto' });
+      if (h === '#/privacy') {
+        setRoute('privacy');
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      } else if (h === '#/terms') {
+        setRoute('terms');
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      } else {
+        setRoute('home');
+        if (!h || h === '#' || h === '#top') {
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }
+      }
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -351,11 +433,27 @@ export function App() {
 
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (e.key === 'Escape' && menuOpen) setMenuOpen(false);
+      if (e.key === 'Escape') {
+        if (lightboxOpen) setLightboxIndex(null);
+        else if (menuOpen) setMenuOpen(false);
+      } else if (lightboxOpen && e.key === 'ArrowLeft') {
+        setLightboxIndex((prev) => (prev === null ? null : (prev - 1 + RESTRICTED_SLIDES.length) % RESTRICTED_SLIDES.length));
+      } else if (lightboxOpen && e.key === 'ArrowRight') {
+        setLightboxIndex((prev) => (prev === null ? null : (prev + 1) % RESTRICTED_SLIDES.length));
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [menuOpen]);
+  }, [menuOpen, lightboxOpen]);
+
+  useEffect(() => {
+    if (!lightboxOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [lightboxOpen]);
 
   useLayoutEffect(() => {
     if (route !== 'home') return undefined;
@@ -448,6 +546,24 @@ export function App() {
 
   return (
     <div ref={rootRef} className="app-shell">
+      <div className="ambient-backdrop" aria-hidden="true">
+        <div className="ambient-wash" />
+        <div className="ambient-orb ambient-orb-1" />
+        <div className="ambient-orb ambient-orb-2" />
+        <div className="ambient-orb ambient-orb-3" />
+        <div className="ambient-orb ambient-orb-4" />
+        <div className="ambient-hero-glow" />
+      </div>
+
+      {sweepWave.active && (
+        <div
+          key={sweepWave.id}
+          className="theme-sweep-layer"
+          style={{ '--sweep-x': `${sweepWave.x}%`, '--sweep-y': `${sweepWave.y}%` }}
+          aria-hidden="true"
+        />
+      )}
+
       <a className="skip-link" href="#main">
         Skip to main content
       </a>
@@ -496,8 +612,18 @@ export function App() {
           <div className="nav-actions">
             <button
               type="button"
-              className="icon-btn"
-              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+              className={`icon-btn ambient-toggle-btn ${ambientOn ? 'is-active' : ''}`}
+              onClick={handleToggleAmbient}
+              aria-pressed={ambientOn}
+              aria-label={ambientOn ? 'Pause animated background colors' : 'Enable animated background colors'}
+              title={ambientOn ? 'Color Flow: On (click to pause)' : 'Color Flow: Off (click to enable)'}
+            >
+              <Sparkles size={17} strokeWidth={1.85} />
+            </button>
+            <button
+              type="button"
+              className="icon-btn theme-toggle-btn"
+              onClick={handleToggleTheme}
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
               title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
             >
@@ -633,7 +759,7 @@ export function App() {
                       type="button"
                       className={`astryx-preset-btn ${preset === p.id ? 'active' : ''}`}
                       aria-pressed={preset === p.id}
-                      onClick={() => setPreset(p.id)}
+                      onClick={(e) => handleSelectPreset(p.id, e)}
                     >
                       <span className="swatch-dot" style={{ background: p.swatch }} />
                       <span>{p.label}</span>
@@ -759,18 +885,7 @@ export function App() {
                 ))}
               </div>
 
-              <div className="integrity-box" style={{ marginBottom: 16 }}>
-                <h3 className="integrity-title">
-                  <ShieldCheck size={19} strokeWidth={1.8} aria-hidden="true" />
-                  <span>Seeing &ldquo;App was denied access&rdquo; for Study Lock?</span>
-                </h3>
-                <p className="integrity-desc">
-                  Android 13–16 locks <strong>Usage Access</strong> and <strong>Display over other apps</strong> on
-                  sideloaded APKs until unlocked once: tap either permission toggle once to trigger the prompt, open{' '}
-                  <em>Settings &gt; Apps &gt; Flowraa &gt; 3-dot menu (⋮) &gt; Allow restricted settings</em>, confirm
-                  with your PIN/fingerprint, then turn both permissions on.
-                </p>
-              </div>
+              <RestrictedSettingsSlider onOpenLightbox={(idx) => setLightboxIndex(idx)} />
 
               <div className="integrity-box">
                 <h3 className="integrity-title">
@@ -920,6 +1035,14 @@ export function App() {
                   </a>
                 </li>
                 <li>
+                  <a
+                    href="#restricted-settings"
+                    onClick={(e) => { e.preventDefault(); navigateHome('#restricted-settings'); }}
+                  >
+                    Restricted Settings Guide
+                  </a>
+                </li>
+                <li>
                   <a href="#suggest" onClick={(e) => { e.preventDefault(); navigateHome('#suggest'); }}>
                     Send Feedback
                   </a>
@@ -962,6 +1085,70 @@ export function App() {
           </div>
         </div>
       </footer>
+
+      {lightboxOpen && (() => {
+        const activeSlide = RESTRICTED_SLIDES[lightboxIndex];
+        return (
+          <div
+            className="image-lightbox"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Full-size guide image step ${activeSlide.num} of ${RESTRICTED_SLIDES.length}: ${activeSlide.title}`}
+            onClick={() => setLightboxIndex(null)}
+          >
+            <button
+              type="button"
+              className="icon-btn image-lightbox-close"
+              onClick={() => setLightboxIndex(null)}
+              aria-label="Close full-size image"
+              autoFocus
+            >
+              <X size={20} strokeWidth={2} />
+            </button>
+
+            <button
+              type="button"
+              className="icon-btn image-lightbox-nav image-lightbox-prev"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightboxIndex((prev) => (prev - 1 + RESTRICTED_SLIDES.length) % RESTRICTED_SLIDES.length);
+              }}
+              aria-label="Previous guide image"
+            >
+              <ChevronLeft size={22} strokeWidth={2.2} />
+            </button>
+
+            <div className="image-lightbox-inner" onClick={(e) => e.stopPropagation()}>
+              <img
+                src={activeSlide.src}
+                alt={activeSlide.alt}
+                className="image-lightbox-img"
+              />
+              <div className="image-lightbox-caption">
+                <span className="restricted-slide-badge">
+                  Step {activeSlide.num} of {RESTRICTED_SLIDES.length}
+                </span>
+                <div>
+                  <strong>{activeSlide.title}</strong>
+                  <p>{activeSlide.desc}</p>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="icon-btn image-lightbox-nav image-lightbox-next"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightboxIndex((prev) => (prev + 1) % RESTRICTED_SLIDES.length);
+              }}
+              aria-label="Next guide image"
+            >
+              <ChevronRight size={22} strokeWidth={2.2} />
+            </button>
+          </div>
+        );
+      })()}
 
       <div className={`toast ${toast ? 'show' : ''}`} role="status" aria-live="polite">
         {toast}
